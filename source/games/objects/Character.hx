@@ -540,9 +540,46 @@ class Character extends FlxSprite
 				else
 					playAnim('danceLeft' + idleSuffix);
 			}
-			else if (hasAnimation('idle' + idleSuffix))
+			else if (hasAnimation('idle' + idleSuffix) || hasAnimation('idle'))
 				playAnim('idle' + idleSuffix);
 		}
+	}
+
+	/**
+	 * Returns the animation that should actually play. When a chart asks for a
+	 * suffixed animation the character does not have (for example `singLEFT-alt`
+	 * on a character without alt sprites), falls back to its base animation
+	 * (`singLEFT`, then `singLEFTmiss` for a missing miss animation).
+	 */
+	public function resolveAnimationName(anim:String):String
+	{
+		if (anim == null || hasAnimation(anim))
+			return anim;
+
+		var candidate:String = anim;
+		while (true)
+		{
+			var dash:Int = candidate.lastIndexOf('-');
+			if (dash > 0)
+			{
+				var base:String = candidate.substr(0, dash);
+				if (hasAnimation(base))
+					return base;
+			}
+			if (candidate.endsWith('miss') && candidate.length > 4)
+			{
+				var base:String = candidate.substr(0, candidate.length - 4);
+				if (hasAnimation(base))
+					return base;
+			}
+			if (dash > 0)
+			{
+				candidate = candidate.substr(0, dash);
+				continue;
+			}
+			break;
+		}
+		return anim;
 	}
 
 	public function playAnim(AnimName:String, Force:Bool = false, Reversed:Bool = false, Frame:Int = 0):Void
@@ -550,33 +587,34 @@ class Character extends FlxSprite
 		#if sys
 		var __novaStarted = __novaPerfTrace ? haxe.Timer.stamp() : 0.0;
 		#end
+		var resolvedAnim:String = resolveAnimationName(AnimName);
 		specialAnim = false;
 		if (!isAnimateAtlas)
 		{
-			animation.play(AnimName, Force, Reversed, Frame);
+			animation.play(resolvedAnim, Force, Reversed, Frame);
 		}
 		else
 		{
-			atlas.anim.play(AnimName, Force, Reversed, Frame);
+			atlas.anim.play(resolvedAnim, Force, Reversed, Frame);
 			atlas.update(0);
 		}
-		_lastPlayedAnimation = AnimName;
+		_lastPlayedAnimation = resolvedAnim;
 
-		if (hasAnimation(AnimName))
+		if (hasAnimation(resolvedAnim))
 		{
-			var daOffset = animOffsets.get(AnimName);
+			var daOffset = animOffsets.get(resolvedAnim);
 			offset.set(daOffset[0], daOffset[1]);
 		}
 		// else offset.set(0, 0);
 
 		if (curCharacter.startsWith('gf-') || curCharacter == 'gf')
 		{
-			if (AnimName == 'singLEFT')
+			if (resolvedAnim == 'singLEFT')
 				danced = true;
-			else if (AnimName == 'singRIGHT')
+			else if (resolvedAnim == 'singRIGHT')
 				danced = false;
 
-			if (AnimName == 'singUP' || AnimName == 'singDOWN')
+			if (resolvedAnim == 'singUP' || resolvedAnim == 'singDOWN')
 				danced = !danced;
 		}
 		#if sys
@@ -619,7 +657,10 @@ class Character extends FlxSprite
 	public function recalculateDanceIdle()
 	{
 		var lastDanceIdle:Bool = danceIdle;
-		danceIdle = (hasAnimation('danceLeft' + idleSuffix) && hasAnimation('danceRight' + idleSuffix));
+		var hasDanceIdle:Bool = (hasAnimation('danceLeft' + idleSuffix) && hasAnimation('danceRight' + idleSuffix));
+		if (!hasDanceIdle && idleSuffix.length > 0)
+			hasDanceIdle = (hasAnimation('danceLeft') && hasAnimation('danceRight'));
+		danceIdle = hasDanceIdle;
 
 		if (settingCharacterUp)
 		{

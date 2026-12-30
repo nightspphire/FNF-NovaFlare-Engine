@@ -173,6 +173,24 @@ class FunkinLua
 			return '';
 		});
 
+		set('characterFlip', function(character:String)
+		{
+			if (PlayState.instance == null)
+				return;
+			var target:Character = null;
+			switch (character == null ? '' : character.toLowerCase())
+			{
+				case 'dad' | 'opponent' | 'player2':
+					target = PlayState.instance.dad;
+				case 'gf' | 'girlfriend':
+					target = PlayState.instance.gf;
+				default:
+					target = PlayState.instance.boyfriend;
+			}
+			if (target != null)
+				target.flipX = !target.flipX;
+		});
+
 		// Other settings
 		set('downscroll', ClientPrefs.data.downScroll);
 		set('middlescroll', ClientPrefs.data.middleScroll);
