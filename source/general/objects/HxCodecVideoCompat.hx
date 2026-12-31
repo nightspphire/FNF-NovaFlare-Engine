@@ -5,6 +5,7 @@ import haxe.io.Bytes;
 import haxe.io.BytesData;
 import lime.app.Event;
 import lime.utils.UInt8Array;
+import openfl.Lib;
 import openfl.display.BitmapData;
 import hxvlc.openfl.textures.VideoTexture;
 
@@ -34,6 +35,8 @@ class HxCodecVideoCompat extends hxcodec.flixel.FlxVideo
 	public function new(width:Float = 320, height:Float = 240, autoScale:Bool = true)
 	{
 		super(width, height, autoScale);
+		if (Lib.current != null && Lib.current.stage != null && Lib.current.stage.context3D == null)
+			hxvlc.openfl.VideoFix.useTexture = false;
 		onFormatSetup.add(function():Void
 		{
 			ensureCpuBitmap();
