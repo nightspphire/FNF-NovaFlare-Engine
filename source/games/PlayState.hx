@@ -41,12 +41,6 @@ import substates.ResultsScreen;
 
 import general.shaders.ErrorHandledShader;
 
-#if (!flash && sys)
-import flixel.addons.display.FlxRuntimeShader;
-import openfl.filters.BitmapFilter;
-import openfl.filters.ShaderFilter;
-#end
-
 import games.stages.*;
 
 import games.objects.*;
@@ -77,6 +71,7 @@ import games.cutscenes.DialogueBoxPsych;
 #if CUSTOM_SHADERS_ALLOWED
 import general.shaders.CustomShaders;
 import general.shaders.openfl.filters.ShaderFilter as CustomShaderFilter;
+import openfl.filters.BitmapFilter;
 #end
 
 #if LUA_ALLOWED
@@ -154,15 +149,6 @@ class PlayState extends MusicBeatState
 	public var shaderUpdates:Array<Float->Void> = [];
 	#end
 	#end
-	/** Named cameras created by Shadow Engine-style `makeLuaCamera`. */
-	public var luaCameras:Map<String, FlxCamera> = new Map<String, FlxCamera>();
-	/** Runtime shaders created by Lua `createRuntimeShader`. */
-	public var luaRuntimeShaders:Map<String, Dynamic> = new Map<String, Dynamic>();
-	/** Shader filters added by Lua/HScript `addShader`. */
-	public var luaShaderFilters:Map<String, Dynamic> = new Map<String, Dynamic>();
-	/** Compatibility fields used by Shadow Engine Lua/HScripts. */
-	public var camOffset:Float = 0;
-	public var defaultHUDZoom:Float = 1;
 	public var BF_X:Float = 770;
 	public var BF_Y:Float = 100;
 	public var DAD_X:Float = 100;
@@ -489,6 +475,7 @@ class PlayState extends MusicBeatState
 		FlxG.cameras.add(camOther, false);
 		FlxG.cameras.add(luaVpadCam, false);
 		FlxG.cameras.add(camPause, false);
+		grpNoteSplashes = new FlxTypedGroup<NoteSplash>();
 
 		persistentUpdate = persistentDraw = true;
 
@@ -824,13 +811,10 @@ class PlayState extends MusicBeatState
 		noteGroup.add(strumLineNotes);
 		noteGroup.add(tapLayer);
 
-		grpNoteSplashes = new FlxTypedGroup<NoteSplash>();
-		add(grpNoteSplashes);
-		grpNoteSplashes.cameras = [camHUD];
 		var splash:NoteSplash = new NoteSplash();
 		grpNoteSplashes.add(splash);
+		noteGroup.add(grpNoteSplashes);
 		splash.alpha = 0.000001; // cant make it invisible or it won't allow precaching
-		splash.setPosition(-5000, -5000);
 
 		opponentStrums = new FlxTypedGroup<StrumNote>();
 		playerStrums = new FlxTypedGroup<StrumNote>();
@@ -1101,32 +1085,9 @@ class PlayState extends MusicBeatState
 			FlxColor.fromRGB(boyfriend.healthColorArray[0], boyfriend.healthColorArray[1], boyfriend.healthColorArray[2]));
 	}
 
-	public function addCharacterToList(newCharacter:String, type:Dynamic)
+	public function addCharacterToList(newCharacter:String, type:Int)
 	{
-		var charType:Int = 0;
-		if (Std.isOfType(type, String))
-		{
-			switch ((cast type : String).toLowerCase().trim())
-			{
-				case 'gf' | 'girlfriend':
-					charType = 2;
-				case 'dad' | 'opponent' | 'player2':
-					charType = 1;
-				case 'bf' | 'boyfriend' | 'player' | 'player1':
-					charType = 0;
-				default:
-					var parsed:Null<Int> = Std.parseInt(cast type);
-					charType = parsed == null ? 0 : parsed;
-			}
-		}
-		else if (type != null)
-		{
-			charType = Std.int(type);
-		}
-		if (charType < 0 || charType > 2)
-			charType = 0;
-
-		switch (charType)
+		switch (type)
 		{
 			case 0:
 				if (!boyfriendMap.exists(newCharacter))
@@ -1268,20 +1229,13 @@ class PlayState extends MusicBeatState
 		}
 	}
 
-	public function getLuaObject(tag:String, text:Bool = true):Dynamic
+	public function getLuaObject(tag:String, text:Bool = true):FlxSprite
 	{
 		#if LUA_ALLOWED
-		if (tag != null)
-		{
-			if (luaCameras.exists(tag))
-				return luaCameras.get(tag);
-			if (luaRuntimeShaders.exists(tag))
-				return luaRuntimeShaders.get(tag);
-			if (modchartSprites.exists(tag))
-				return modchartSprites.get(tag);
-			if (text && modchartTexts.exists(tag))
-				return modchartTexts.get(tag);
-		}
+		if (modchartSprites.exists(tag))
+			return modchartSprites.get(tag);
+		if (text && modchartTexts.exists(tag))
+			return modchartTexts.get(tag);
 		if (variables.exists(tag))
 			return variables.get(tag);
 		#end
@@ -3889,7 +3843,11 @@ class PlayState extends MusicBeatState
 				switch (charType)
 				{
 					case 0:
-						if (boyfriend.curCharacter != value2)
+						if (boyfriend.multiplayerName != null && boyfriend.multiplayerName.length > 0)
+						{
+							// Keep the selected UMM player character.
+						}
+						else if (boyfriend.curCharacter != value2)
 						{
 							var oldBoyfriend = boyfriend;
 							if (!boyfriendMap.exists(value2))
@@ -3915,7 +3873,11 @@ class PlayState extends MusicBeatState
 						setOnScripts('boyfriendName', boyfriend.curCharacter);
 
 					case 1:
-						if (dad.curCharacter != value2)
+						if (dad.multiplayerName != null && dad.multiplayerName.length > 0)
+						{
+							// Keep the selected UMM character on the opponent side.
+						}
+						else if (dad.curCharacter != value2)
 						{
 							var oldDad = dad;
 							if (!dadMap.exists(value2))
@@ -5780,17 +5742,7 @@ class PlayState extends MusicBeatState
 		var splash:NoteSplash = grpNoteSplashes.recycle(NoteSplash);
 		splash.babyArrow = strum;
 		splash.spawnSplashNote(x, y, data, note);
-		if (!splash.exists || !splash.alive)
-			return;
 		grpNoteSplashes.add(splash);
-		// Keep note splashes above notes/strums and HUD sprites after scripts
-		// reorder the display list.
-		if (members.contains(grpNoteSplashes))
-		{
-			remove(grpNoteSplashes, true);
-			add(grpNoteSplashes);
-			grpNoteSplashes.cameras = [camHUD];
-		}
 	}
 
 	public inline function registerTempNote(note:Note):Void
@@ -5861,15 +5813,6 @@ class PlayState extends MusicBeatState
 		games.backend.NoteTypesConfig.clearNoteTypesData();
 
 		NoteSplash.configs.clear();
-		if (luaCameras != null)
-		{
-			for (cam in luaCameras)
-				if (cam != null && FlxG.cameras.list.contains(cam))
-					FlxG.cameras.remove(cam);
-			luaCameras.clear();
-		}
-		luaRuntimeShaders.clear();
-		luaShaderFilters.clear();
 		instance = null;
 
 		if (Main.getReplayOverlay() != null)
@@ -6401,24 +6344,6 @@ class PlayState extends MusicBeatState
 
 	#if (!flash && sys)
 	public var runtimeShaders:Map<String, Array<String>> = new Map<String, Array<String>>();
-
-	#if (!flash && sys)
-	public function addShader(shader:Dynamic, ?tag:String = null):Void
-	{
-		if (shader == null || camGame == null)
-			return;
-		var runtimeShader:FlxRuntimeShader = Std.downcast(shader, FlxRuntimeShader);
-		if (runtimeShader == null)
-			return;
-		var filter:ShaderFilter = new ShaderFilter(runtimeShader);
-		if (tag != null && tag.length > 0)
-			luaShaderFilters.set(tag, filter);
-		var filters:Array<BitmapFilter> = camGame.filters == null ? [] : camGame.filters.copy();
-		filters.push(filter);
-		camGame.filters = filters;
-		camGame.filtersEnabled = ClientPrefs.data.shaders;
-	}
-	#end
 
 	public function createRuntimeShader(shaderName:String):ErrorHandledRuntimeShader
 	{

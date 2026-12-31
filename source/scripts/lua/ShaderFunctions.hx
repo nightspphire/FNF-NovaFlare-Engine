@@ -32,92 +32,6 @@ class ShaderFunctions
 			return false;
 		});
 
-		funk.addLocalCallback("createRuntimeShader", function(tag:String, ?shaderName:String = null)
-		{
-			if (!ClientPrefs.data.shaders)
-				return null;
-
-			#if (!flash && MODS_ALLOWED && sys)
-			var name:String = (shaderName != null && shaderName.length > 0) ? shaderName : tag;
-			if (name == null || name.length < 1)
-				return null;
-			if (tag == null || tag.length < 1)
-				tag = name;
-			if (!funk.runtimeShaders.exists(name) && !funk.initLuaShader(name))
-			{
-				if (PlayState.instance != null)
-					PlayState.instance.initLuaShader(name);
-			}
-			var arr:Array<String> = null;
-			if (funk.runtimeShaders.exists(name))
-				arr = funk.runtimeShaders.get(name);
-			else if (PlayState.instance != null && PlayState.instance.runtimeShaders.exists(name))
-				arr = PlayState.instance.runtimeShaders.get(name);
-			if (arr == null)
-			{
-				FunkinLua.luaTrace('createRuntimeShader: Shader $name is missing!', false, false, FlxColor.RED);
-				return null;
-			}
-			var shader:FlxRuntimeShader = new FlxRuntimeShader(arr[0], arr[1]);
-			if (tag != null && tag.length > 0 && PlayState.instance != null)
-			{
-				PlayState.instance.luaRuntimeShaders.set(tag, shader);
-				PlayState.instance.variables.set(tag, shader);
-			}
-			funk.lastRuntimeShader = shader;
-			return (tag != null && tag.length > 0) ? tag : name;
-			#else
-			FunkinLua.luaTrace("createRuntimeShader: Platform unsupported for Runtime Shaders!", false, false, FlxColor.RED);
-			return null;
-			#end
-		});
-
-		funk.addLocalCallback("addShader", function(tag:String)
-		{
-			if (!ClientPrefs.data.shaders || tag == null || tag.length < 1)
-				return false;
-
-			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = resolveRuntimeShader(funk, tag);
-			if (shader == null)
-			{
-				FunkinLua.luaTrace('addShader: Shader $tag is missing!', false, false, FlxColor.RED);
-				return false;
-			}
-			if (PlayState.instance == null || PlayState.instance.camGame == null)
-				return false;
-			var filter = new ShaderFilter(shader);
-			PlayState.instance.luaShaderFilters.set(tag, filter);
-			var filters:Array<openfl.filters.BitmapFilter> = PlayState.instance.camGame.filters == null ? [] : PlayState.instance.camGame.filters.copy();
-			filters.push(filter);
-			PlayState.instance.camGame.filters = filters;
-			PlayState.instance.camGame.filtersEnabled = ClientPrefs.data.shaders;
-			return true;
-			#else
-			FunkinLua.luaTrace("addShader: Platform unsupported for Runtime Shaders!", false, false, FlxColor.RED);
-			return false;
-			#end
-		});
-
-		funk.addLocalCallback("removeShader", function(tag:String)
-		{
-			#if (!flash && MODS_ALLOWED && sys)
-			if (PlayState.instance != null && tag != null && PlayState.instance.luaShaderFilters.exists(tag))
-			{
-				var filter = PlayState.instance.luaShaderFilters.get(tag);
-				if (PlayState.instance.camGame != null && PlayState.instance.camGame.filters != null)
-				{
-					var filters:Array<openfl.filters.BitmapFilter> = PlayState.instance.camGame.filters.copy();
-					filters.remove(filter);
-					PlayState.instance.camGame.filters = filters;
-				}
-				PlayState.instance.luaShaderFilters.remove(tag);
-				return true;
-			}
-			#end
-			return false;
-		});
-
 		funk.addLocalCallback("addShaderToCam", function(cam:String, shader:String, ?index:String)
 		{
 			if (!ClientPrefs.data.shaders)
@@ -230,7 +144,7 @@ class ShaderFunctions
 		funk.set("getShaderBool", function(obj:String, prop:String)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("getShaderBool: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -246,7 +160,7 @@ class ShaderFunctions
 		funk.set("getShaderBoolArray", function(obj:String, prop:String)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("getShaderBoolArray: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -261,7 +175,7 @@ class ShaderFunctions
 		funk.set("getShaderInt", function(obj:String, prop:String)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("getShaderInt: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -276,7 +190,7 @@ class ShaderFunctions
 		funk.set("getShaderIntArray", function(obj:String, prop:String)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("getShaderIntArray: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -291,7 +205,7 @@ class ShaderFunctions
 		funk.set("getShaderFloat", function(obj:String, prop:String)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("getShaderFloat: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -306,7 +220,7 @@ class ShaderFunctions
 		funk.set("getShaderFloatArray", function(obj:String, prop:String)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("getShaderFloatArray: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -322,7 +236,7 @@ class ShaderFunctions
 		funk.set("setShaderBool", function(obj:String, prop:String, value:Bool)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("setShaderBool: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -338,7 +252,7 @@ class ShaderFunctions
 		funk.set("setShaderBoolArray", function(obj:String, prop:String, values:Dynamic)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("setShaderBoolArray: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -354,7 +268,7 @@ class ShaderFunctions
 		funk.set("setShaderInt", function(obj:String, prop:String, value:Int)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("setShaderInt: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -370,7 +284,7 @@ class ShaderFunctions
 		funk.set("setShaderIntArray", function(obj:String, prop:String, values:Dynamic)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("setShaderIntArray: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -386,7 +300,7 @@ class ShaderFunctions
 		funk.set("setShaderFloat", function(obj:String, prop:String, value:Float)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("setShaderFloat: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -402,7 +316,7 @@ class ShaderFunctions
 		funk.set("setShaderFloatArray", function(obj:String, prop:String, values:Dynamic)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("setShaderFloatArray: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -420,7 +334,7 @@ class ShaderFunctions
 		funk.set("setShaderSampler2D", function(obj:String, prop:String, bitmapdataPath:String)
 		{
 			#if (!flash && MODS_ALLOWED && sys)
-			var shader:FlxRuntimeShader = getShader(obj, funk);
+			var shader:FlxRuntimeShader = getShader(obj);
 			if (shader == null)
 			{
 				FunkinLua.luaTrace("setShaderSampler2D: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
@@ -590,61 +504,13 @@ class ShaderFunctions
 	}
 
 	#if (!flash && sys)
-	public static function resolveRuntimeShader(funk:FunkinLua, obj:String):FlxRuntimeShader
+	public static function getShader(obj:String):FlxRuntimeShader
 	{
-		if (obj == null || obj.length < 1)
-			return funk == null ? null : funk.lastRuntimeShader;
-
-		if (PlayState.instance != null && PlayState.instance.luaRuntimeShaders.exists(obj))
-		{
-			var found:Dynamic = PlayState.instance.luaRuntimeShaders.get(obj);
-			if (Std.isOfType(found, FlxRuntimeShader))
-				return cast found;
-		}
-		#if (!flash && MODS_ALLOWED && sys)
 		if (storedFilters.exists(obj))
-			return cast(storedFilters.get(obj).shader, FlxRuntimeShader);
-		#end
+			return cast(storedFilters[obj].shader, FlxRuntimeShader);
 
 		var split:Array<String> = obj.split('.');
-		var target:Dynamic = null;
-		if (split.length > 1)
-			target = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-		else
-			target = LuaUtils.getObjectDirectly(split[0]);
-
-		if (target != null)
-		{
-			if (Std.isOfType(target, FlxRuntimeShader))
-				return cast target;
-			var targetShader:Dynamic = Reflect.getProperty(target, 'shader');
-			if (targetShader != null && Std.isOfType(targetShader, FlxRuntimeShader))
-				return cast targetShader;
-			return null;
-		}
-
-		if (funk != null)
-		{
-			if (funk.lastRuntimeShader != null)
-				return funk.lastRuntimeShader;
-			if (PlayState.instance != null && Lambda.count(PlayState.instance.luaRuntimeShaders) == 1)
-			{
-				for (value in PlayState.instance.luaRuntimeShaders)
-					if (Std.isOfType(value, FlxRuntimeShader))
-						return cast value;
-			}
-		}
-		return null;
-	}
-
-	public static function getShader(obj:String, ?funk:FunkinLua = null):FlxRuntimeShader
-	{
-		var resolved:FlxRuntimeShader = resolveRuntimeShader(funk, obj);
-		if (resolved != null)
-			return resolved;
-
-		var split:Array<String> = obj.split('.');
-		var target:Dynamic = null;
+		var target:FlxSprite = null;
 		if (split.length > 1)
 			target = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 		else
@@ -655,10 +521,7 @@ class ShaderFunctions
 			FunkinLua.luaTrace('Error on getting shader: Object $obj not found', false, false, FlxColor.RED);
 			return null;
 		}
-		var targetShader:Dynamic = Reflect.getProperty(target, 'shader');
-		if (targetShader != null && Std.isOfType(targetShader, FlxRuntimeShader))
-			return cast targetShader;
-		return null;
+		return cast(target.shader, FlxRuntimeShader);
 	}
 
 	// FlxCamera._filters is a property; reading it dynamically does not invoke its getter.
