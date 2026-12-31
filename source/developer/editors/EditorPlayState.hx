@@ -942,7 +942,8 @@ class EditorPlayState extends MusicBeatSubstate
 			keysPressed.push(key);
 
 		var spr:StrumNote = playerStrums.members[key];
-		if (strumsBlocked[key] != true && spr != null && spr.animation.curAnim.name != 'confirm')
+		if (strumsBlocked[key] != true && spr != null
+			&& (spr.animation.curAnim == null || spr.animation.curAnim.name != 'confirm'))
 		{
 			spr.playAnim('pressed');
 			spr.resetAnim = 0;

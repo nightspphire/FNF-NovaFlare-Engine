@@ -457,6 +457,14 @@ class HScript implements ISharedScript {
 
 				#if LUA_ALLOWED
 				set('createGlobalCallback', function(name: String, func: Dynamic) {
+					#if (cpp && (windows || android))
+					if (func != null) {
+						var callbackFunc = func;
+						func = Reflect.makeVarArgs(function(args: Array<Dynamic>): Dynamic {
+							return Reflect.callMethod(null, callbackFunc, args);
+						});
+					}
+					#end
 					for (script in PlayState.instance.luaArray)
 						if (script != null && script.lua != null && !script.closed)
 							Lua_helper.add_callback(script.lua, name, func);
@@ -469,6 +477,14 @@ class HScript implements ISharedScript {
 					if (funk == null)
 						return;
 
+					#if (cpp && (windows || android))
+					if (func != null) {
+						var callbackFunc = func;
+						func = Reflect.makeVarArgs(function(args: Array<Dynamic>): Dynamic {
+							return Reflect.callMethod(null, callbackFunc, args);
+						});
+					}
+					#end
 					if (funk != null)
 						funk.addLocalCallback(name, func);
 					else
@@ -536,7 +552,7 @@ class HScript implements ISharedScript {
 				});
 				#end
 
-				set('game', FlxG.state);
+				set('game', PlayState.instance != null ? PlayState.instance : parent);
 				set('controls', Controls.instance);
 				set('Main', Main);
 				set('addBehindGF', function(obj:FlxBasic) { if (PlayState.instance != null) PlayState.instance.addBehindGF(obj); });

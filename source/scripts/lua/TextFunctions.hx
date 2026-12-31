@@ -16,6 +16,7 @@ class TextFunctions
 			leText.allowStop = true;
 			leText.borderSize = 2;
 			game.modchartTexts.set(tag, leText);
+			return tag;
 		});
 
 		funk.set("setTextString", function(tag:String, text:String)

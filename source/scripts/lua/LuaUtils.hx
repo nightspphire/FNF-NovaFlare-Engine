@@ -684,14 +684,32 @@ class LuaUtils
 
 	public static function cameraFromString(cam:String):FlxCamera
 	{
-		switch (cam.toLowerCase())
+		var playState = PlayState.instance;
+		if (playState == null)
+			return FlxG.camera;
+		if (cam == null)
+			return playState.camGame;
+		var key:String = cam.trim();
+		if (playState.luaCameras != null && playState.luaCameras.exists(key))
+			return playState.luaCameras.get(key);
+		switch (key.toLowerCase())
 		{
+			case 'camgame' | 'game':
+				return playState.camGame;
 			case 'camhud' | 'hud':
-				return PlayState.instance.camHUD;
+				return playState.camHUD;
 			case 'camother' | 'other':
-				return PlayState.instance.camOther;
+				return playState.camOther;
+			case 'campause' | 'pause':
+				return playState.camPause;
 		}
-		return PlayState.instance.camGame;
+		if (playState.luaCameras != null)
+		{
+			for (tag => luaCam in playState.luaCameras)
+				if (tag != null && tag.toLowerCase() == key.toLowerCase())
+					return luaCam;
+		}
+		return playState.camGame;
 	}
 }
 

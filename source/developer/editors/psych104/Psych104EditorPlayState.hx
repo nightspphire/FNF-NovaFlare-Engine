@@ -732,7 +732,7 @@ class Psych104EditorPlayState extends MusicBeatSubstate
 		Conductor.songPosition = lastTime;
 
 		var spr:StrumNote = playerStrums.members[key];
-		if(spr != null && spr.animation.curAnim.name != 'confirm')
+		if(spr != null && (spr.animation.curAnim == null || spr.animation.curAnim.name != 'confirm'))
 		{
 			spr.playAnim('pressed');
 			spr.resetAnim = 0;

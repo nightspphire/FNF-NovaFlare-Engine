@@ -348,11 +348,24 @@ class Song
 			&& previous.mtime.getTime() == current.mtime.getTime() && previous.ctime.getTime() == current.ctime.getTime();
 	}
 
-	static function resolveChartPath(song:String, folder:String):String
+	public static function resolveChartPath(song:String, folder:String):String
 	{
 		final formattedFolder = Paths.formatToSongPath(folder);
 		final formattedSong = Paths.formatToSongPath(song);
-		return Paths.json('$formattedFolder/$formattedSong');
+		var path = Paths.json('$formattedFolder/$formattedSong');
+		#if (sys && MODS_ALLOWED)
+		if (!FileSystem.exists(path))
+		{
+			var dash:Int = formattedSong.lastIndexOf('-');
+			if (dash > 0)
+			{
+				var fallback = Paths.json('$formattedFolder/' + formattedSong.substr(0, dash));
+				if (FileSystem.exists(fallback))
+					return fallback;
+			}
+		}
+		#end
+		return path;
 	}
 
 	static function readChart(path:String, writeGlobalVersion:Bool):SwagSong

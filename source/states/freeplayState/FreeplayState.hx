@@ -886,8 +886,7 @@ class FreeplayState extends MusicBeatState
 		var difficulty:Int = curDifficulty;
 		var songLowercase:String = Paths.formatToSongPath(songsData[selected].songName);
 		var poop:String = Highscore.formatSong(songLowercase, difficulty);
-		var formattedSong:String = Paths.formatToSongPath(poop);
-		var chartPath:String = Paths.json('$songLowercase/$formattedSong');
+		var chartPath:String = Song.resolveChartPath(poop, songLowercase);
 
 		// The row and difficulty callbacks can request the same chart in one
 		// frame. Coalesce them and keep blocking I/O away from the render thread.
@@ -1290,8 +1289,7 @@ class FreeplayState extends MusicBeatState
 
 	function ensureSelectedChartLoaded(jsonInput:String, songFolder:String):Void
 	{
-		var expectedPath:String = Paths.json(
-			'${Paths.formatToSongPath(songFolder)}/${Paths.formatToSongPath(jsonInput)}');
+		var expectedPath:String = Song.resolveChartPath(jsonInput, songFolder);
 		#if windows
 		expectedPath = expectedPath.replace('/', '\\');
 		#end

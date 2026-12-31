@@ -125,13 +125,12 @@ class Character extends FlxSprite
 
 	public function changeCharacter(character:String)
 	{
-		// UMM multiplayer characters stay for the whole song; chart events and
-		// scripts must not replace them.
-		if (multiplayerName != null && multiplayerName.length > 0)
-			return;
-
 		animationsArray = [];
 		animOffsets = [];
+		multiplayerName = '';
+		multiplayerFolder = '';
+		multiplayerIconPath = null;
+		taunts = [];
 		curCharacter = character;
 		custom = false;
 		Custom = false;
@@ -208,7 +207,7 @@ class Character extends FlxSprite
 		applyCharacterJson(json);
 	}
 
-	public function applyCharacterJson(json:Dynamic)
+	public function applyCharacterJson(json:Dynamic, ?rawFlip:Bool = false)
 	{
 		imageFile = json.image;
 		jsonScale = json.scale;
@@ -225,7 +224,9 @@ class Character extends FlxSprite
 		// data
 		healthIcon = json.healthicon;
 		singDuration = json.sing_duration;
-		flipX = (json.flip_x != isPlayer);
+		// UMM's per-side left/right JSONs store flip_x as the final orientation;
+		// ordinary Psych characters store whether the source art is flipped.
+		flipX = rawFlip ? (json.flip_x == true) : (json.flip_x != isPlayer);
 		healthColorArray = (json.healthbar_colors != null && json.healthbar_colors.length > 2) ? json.healthbar_colors : [161, 161, 161];
 		vocalsFile = json.vocals_file != null ? json.vocals_file : '';
 		originalFlipX = (json.flip_x == true);
@@ -349,7 +350,7 @@ class Character extends FlxSprite
 			multiplayerIconPath = entry.iconPath;
 			custom = true;
 			Custom = true;
-			applyCharacterJson(json);
+			applyCharacterJson(json, true);
 		}
 		catch (e:Dynamic)
 		{
