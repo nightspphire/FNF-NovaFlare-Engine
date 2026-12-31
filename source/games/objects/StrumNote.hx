@@ -1,6 +1,7 @@
 package games.objects;
 
 import flixel.FlxBasic;
+import flixel.graphics.FlxGraphic;
 
 import general.backend.InputFormatter;
 import general.backend.animation.PsychAnimationController;
@@ -89,6 +90,37 @@ class StrumNote extends FlxSprite
 		shaderInit();
 	}
 
+	/**
+	 * Resolves a pixel arrow texture whether the caller passed a mod-relative
+	 * name ("default_pixel"), a pixelUI path or a normal images path.
+	 */
+	static function resolvePixelTexture(textureName:String):FlxGraphic
+	{
+		if (textureName == null || textureName.length < 1)
+			return null;
+
+		var candidates:Array<String> = [];
+		if (textureName.startsWith('pixelUI/'))
+		{
+			candidates.push(textureName);
+		}
+		else
+		{
+			candidates.push('pixelUI/' + textureName);
+			candidates.push(textureName);
+			if (!textureName.startsWith('game/'))
+				candidates.push('game/notes/' + textureName);
+		}
+
+		for (candidate in candidates)
+		{
+			var graphic:FlxGraphic = Paths.image(candidate, null, false);
+			if (graphic != null)
+				return graphic;
+		}
+		return null;
+	}
+
 	public function reloadNote()
 	{
 		var lastAnim:String = null;
@@ -100,21 +132,16 @@ class StrumNote extends FlxSprite
 
 		if (PlayState.isPixelStage)
 		{
-			loadGraphic(Paths.image(texture));
-			width = width / 4;	//idk
-			height = height / 5;
-			loadGraphic(Paths.image(texture), true, Math.floor(width), Math.floor(height));
-
-			antialiasing = false;
-
-			antialiasing = false;
-
-			initialWidth = width;
-			//trace(initialWidth);
-
+			var graphic:FlxGraphic = resolvePixelTexture(texture);
 			var pixelScale:Float = ExtraKeysHandler.instance.data.pixelScales != null && mania < ExtraKeysHandler.instance.data.pixelScales.length ? ExtraKeysHandler.instance.data.pixelScales[mania] : 0.7;
-			setGraphicSize((width * (pixelScale + 0.3)) * PlayState.daPixelZoom);
-			trackedScale = pixelScale;
+			if (graphic != null)
+			{
+				loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 5));
+				antialiasing = false;
+				initialWidth = width;
+				setGraphicSize((width * (pixelScale + 0.3)) * PlayState.daPixelZoom);
+				trackedScale = pixelScale;
+			}
 
 			var noteAnimInt = getAnimSet(getIndex(mania, noteData)).pixel;
 

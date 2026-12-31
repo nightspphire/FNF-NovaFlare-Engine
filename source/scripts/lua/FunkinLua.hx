@@ -190,7 +190,10 @@ class FunkinLua
 			if (target != null)
 			{
 				if (target.multiplayerName != null && target.multiplayerName.length > 0)
-					target.flipX = !target.flipX;
+				{
+					if (!target.flipMultiplayerCharacter())
+						target.flipX = !target.flipX;
+				}
 				else
 					target.flipX = (target.originalFlipX != target.isPlayer);
 			}
@@ -924,7 +927,13 @@ class FunkinLua
 				{
 					game.modchartTimers.remove(tag);
 				}
-				game.callOnLuas('onTimerCompleted', [tag, tmr.loops, tmr.loopsLeft]);
+				// Deliver to the script that created the timer first so equal tags
+				// in other scripts (for example "2" or "resetCar") do not trigger
+				// unrelated callbacks.
+				if (hasCallbackFunction('onTimerCompleted'))
+					call('onTimerCompleted', [tag, tmr.loops, tmr.loopsLeft]);
+				else
+					game.callOnLuas('onTimerCompleted', [tag, tmr.loops, tmr.loopsLeft]);
 				// trace('Timer Completed: ' + tag);
 			}, loops));
 		});
@@ -1364,9 +1373,9 @@ class FunkinLua
 				}
 			}
 
-			if (PlayState.instance.getLuaObject(obj, false) != null)
+			var cock:Dynamic = PlayState.instance.getLuaObject(obj, false);
+			if (cock != null && cock.animation != null)
 			{
-				var cock:FlxSprite = PlayState.instance.getLuaObject(obj, false);
 				cock.animation.addByPrefix(name, prefix, framerate, loop);
 				if (cock.animation.curAnim == null)
 				{
@@ -1435,9 +1444,10 @@ class FunkinLua
 
 		set("setScrollFactor", function(obj:String, scrollX:Float, scrollY:Float)
 		{
-			if (game.getLuaObject(obj, false) != null)
+			var real:Dynamic = game.getLuaObject(obj, false);
+			if (real != null && real.scrollFactor != null)
 			{
-				game.getLuaObject(obj, false).scrollFactor.set(scrollX, scrollY);
+				real.scrollFactor.set(scrollX, scrollY);
 				return;
 			}
 
@@ -1478,9 +1488,10 @@ class FunkinLua
 		});
 		set("setGraphicSize", function(obj:String, x:Int, y:Int = 0, updateHitbox:Bool = true)
 		{
-			if (game.getLuaObject(obj) != null)
+			var real:Dynamic = game.getLuaObject(obj);
+			if (real != null && Std.isOfType(real, FlxSprite))
 			{
-				var shit:FlxSprite = game.getLuaObject(obj);
+				var shit:FlxSprite = cast real;
 				shit.setGraphicSize(x, y);
 				if (updateHitbox)
 					shit.updateHitbox();
@@ -1505,9 +1516,10 @@ class FunkinLua
 		});
 		set("scaleObject", function(obj:String, x:Float, y:Float, updateHitbox:Bool = true)
 		{
-			if (game.getLuaObject(obj) != null)
+			var real:Dynamic = game.getLuaObject(obj);
+			if (real != null && Std.isOfType(real, FlxSprite))
 			{
-				var shit:FlxSprite = game.getLuaObject(obj);
+				var shit:FlxSprite = cast real;
 				shit.scale.set(x, y);
 				if (updateHitbox)
 					shit.updateHitbox();
@@ -1532,9 +1544,10 @@ class FunkinLua
 		});
 		set("updateHitbox", function(obj:String)
 		{
-			if (game.getLuaObject(obj) != null)
+			var real:Dynamic = game.getLuaObject(obj);
+			if (real != null && Std.isOfType(real, FlxSprite))
 			{
-				var shit:FlxSprite = game.getLuaObject(obj);
+				var shit:FlxSprite = cast real;
 				shit.updateHitbox();
 				return;
 			}
@@ -1591,8 +1604,8 @@ class FunkinLua
 
 		set("setObjectCamera", function(obj:String, camera:String = '')
 		{
-			var real = game.getLuaObject(obj);
-			if (real != null)
+			var real:Dynamic = game.getLuaObject(obj);
+			if (real != null && Std.isOfType(real, FlxBasic))
 			{
 				if (!Std.isOfType(real, FlxCamera))
 					real.cameras = [LuaUtils.cameraFromString(camera)];
@@ -1616,10 +1629,10 @@ class FunkinLua
 		});
 		set("setBlendMode", function(obj:String, blend:String = '')
 		{
-			var real = game.getLuaObject(obj);
-			if (real != null)
+			var real:Dynamic = game.getLuaObject(obj);
+			if (real != null && Std.isOfType(real, FlxSprite))
 			{
-				real.blend = LuaUtils.blendModeFromString(blend);
+				(cast real : FlxSprite).blend = LuaUtils.blendModeFromString(blend);
 				return true;
 			}
 
@@ -1640,9 +1653,9 @@ class FunkinLua
 		});
 		set("screenCenter", function(obj:String, pos:String = 'xy')
 		{
-			var spr:FlxSprite = game.getLuaObject(obj);
+			var spr:Dynamic = game.getLuaObject(obj);
 
-			if (spr == null)
+			if (spr == null || !Std.isOfType(spr, FlxSprite))
 			{
 				var split:Array<String> = obj.split('.');
 				spr = LuaUtils.getObjectDirectly(split[0]);
@@ -1652,18 +1665,19 @@ class FunkinLua
 				}
 			}
 
-			if (spr != null)
+			if (spr != null && Std.isOfType(spr, FlxSprite))
 			{
+				var sprite:FlxSprite = cast spr;
 				switch (pos.trim().toLowerCase())
 				{
 					case 'x':
-						spr.screenCenter(X);
+						sprite.screenCenter(X);
 						return;
 					case 'y':
-						spr.screenCenter(Y);
+						sprite.screenCenter(Y);
 						return;
 					default:
-						spr.screenCenter(XY);
+						sprite.screenCenter(XY);
 						return;
 				}
 			}
@@ -1672,17 +1686,18 @@ class FunkinLua
 		set("objectsOverlap", function(obj1:String, obj2:String)
 		{
 			var namesArray:Array<String> = [obj1, obj2];
-			var objectsArray:Array<FlxSprite> = [];
+			var objectsArray:Array<FlxBasic> = [];
 			for (i in 0...namesArray.length)
 			{
-				var real = game.getLuaObject(namesArray[i]);
-				if (real != null)
+				var real:Dynamic = game.getLuaObject(namesArray[i]);
+				if (real != null && Std.isOfType(real, FlxBasic))
 				{
-					objectsArray.push(real);
+					objectsArray.push(cast real);
 				}
 				else
 				{
-					objectsArray.push(Reflect.getProperty(LuaUtils.getTargetInstance(), namesArray[i]));
+					var prop:Dynamic = Reflect.getProperty(LuaUtils.getTargetInstance(), namesArray[i]);
+					objectsArray.push(Std.isOfType(prop, FlxBasic) ? cast prop : null);
 				}
 			}
 
@@ -2032,6 +2047,16 @@ class FunkinLua
 	public var lastCalledFunction:String = '';
 
 	public static var lastCalledScript:FunkinLua = null;
+
+	public function hasCallbackFunction(func:String):Bool
+	{
+		if (closed || lua == null)
+			return false;
+		Lua.getglobal(lua, func);
+		var type:Int = Lua.type(lua, -1);
+		Lua.pop(lua, 1);
+		return type == Lua.LUA_TFUNCTION;
+	}
 
 	public function call(func:String, args:Array<Dynamic>):Dynamic
 	{

@@ -94,6 +94,10 @@ class Character extends FlxSprite
 	public var multiplayerIconPath:String = null;
 	/** Taunt animation names for keys 1-4 (UMM character JSON `taunts`). */
 	public var taunts:Array<String> = [];
+	/** UMM entry this character was loaded from, for side flips. */
+	public var multiplayerEntry:MultiplayerCharacterEntry = null;
+	/** Whether the current UMM JSON is the left/opponent side. */
+	public var multiplayerUseLeft:Bool = false;
 
 	// Used on Character Editor
 	public var imageFile:String = '';
@@ -110,7 +114,15 @@ class Character extends FlxSprite
 
 		animOffsets = new Map<String, Array<Dynamic>>();
 		this.isPlayer = isPlayer;
-		changeCharacter(character);
+		var loadedMultiplayer:Bool = false;
+		if (isPlayer2 && character != null && character.length > 0)
+		{
+			var ummEntry:MultiplayerCharacterEntry = MultiplayerCharacters.findEntry(character);
+			if (ummEntry != null)
+				loadedMultiplayer = loadMultiplayerCharacter(ummEntry, !isPlayer);
+		}
+		if (!loadedMultiplayer)
+			changeCharacter(character);
 
 		switch (curCharacter)
 		{
@@ -132,6 +144,8 @@ class Character extends FlxSprite
 
 		animationsArray = [];
 		animOffsets = [];
+		multiplayerEntry = null;
+		multiplayerUseLeft = false;
 		curCharacter = character;
 		custom = false;
 		Custom = false;
@@ -347,6 +361,8 @@ class Character extends FlxSprite
 			multiplayerName = entry.name;
 			multiplayerFolder = entry.folder != null ? entry.folder : '';
 			multiplayerIconPath = entry.iconPath;
+			multiplayerEntry = entry;
+			multiplayerUseLeft = useLeft;
 			custom = true;
 			Custom = true;
 			applyCharacterJson(json);
@@ -357,6 +373,8 @@ class Character extends FlxSprite
 			multiplayerName = '';
 			multiplayerFolder = '';
 			multiplayerIconPath = null;
+			multiplayerEntry = null;
+			multiplayerUseLeft = false;
 			custom = false;
 			Custom = false;
 			return false;
@@ -366,6 +384,17 @@ class Character extends FlxSprite
 		recalculateDanceIdle();
 		dance();
 		return true;
+	}
+
+	/**
+	 * Flips a UMM character to its other side JSON (left.json <-> right.json).
+	 * Returns false when this character was not loaded from a UMM folder.
+	 */
+	public function flipMultiplayerCharacter():Bool
+	{
+		if (multiplayerEntry == null)
+			return false;
+		return loadMultiplayerCharacter(multiplayerEntry, !multiplayerUseLeft);
 	}
 
 	override function update(elapsed:Float)

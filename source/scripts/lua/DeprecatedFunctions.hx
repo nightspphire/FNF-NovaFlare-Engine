@@ -18,9 +18,10 @@ class DeprecatedFunctions
 		funk.set("objectPlayAnimation", function(obj:String, name:String, forced:Bool = false, ?startFrame:Int = 0)
 		{
 			FunkinLua.luaTrace("objectPlayAnimation is deprecated! Use playAnim instead", false, true);
-			if (PlayState.instance.getLuaObject(obj, false) != null)
+			var luaObj:Dynamic = PlayState.instance.getLuaObject(obj, false);
+			if (luaObj != null && luaObj.animation != null)
 			{
-				PlayState.instance.getLuaObject(obj, false).animation.play(name, forced, false, startFrame);
+				luaObj.animation.play(name, forced, false, startFrame);
 				return true;
 			}
 

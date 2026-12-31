@@ -1,5 +1,6 @@
 ﻿package games.objects;
 
+import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.math.FlxRect;
 
@@ -422,6 +423,8 @@ class Note extends FlxSprite
 
 	public function reloadNote(texture:String = null, postfix:String = null)
 	{
+		if (texture == null && this.texture != null && this.texture.length > 0)
+			texture = this.texture;
 		reloadPath(texture, postfix);
 
 		var lastScaleY:Float = scale.y;
@@ -435,28 +438,24 @@ class Note extends FlxSprite
 		if (PlayState.isPixelStage)
 		{
 			skinPixel = skin;
-
-			if (isSustainNote)
+			var graphic:FlxGraphic = resolvePixelNoteGraphic(skinPixel, skinPostfix, isSustainNote);
+			if (graphic != null)
 			{
-				var graphic = Paths.image('pixelUI/' + skinPixel + 'ENDS' + skinPostfix, null, false);
-				if (graphic != null)
+				if (isSustainNote)
 				{
 					loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 2));
 					originalHeight = graphic.height / 2;
 				}
-			}
-			else
-			{
-				var graphic = Paths.image('pixelUI/' + skinPixel + skinPostfix, null, false);
-				if (graphic != null)
+				else
+				{
 					loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 5));
-			}
+				}
 
-			var mania = 3;
-			if (PlayState.SONG != null)
-				mania = PlayState.SONG.mania;
-			if (frames != null)
+				var mania = 3;
+				if (PlayState.SONG != null)
+					mania = PlayState.SONG.mania;
 				setGraphicSize((width * (ExtraKeysHandler.instance.data.pixelScales[mania] + 0.3)) * PlayState.daPixelZoom);
+			}
 
 			loadPixelNoteAnims();
 			antialiasing = false;
@@ -506,6 +505,33 @@ class Note extends FlxSprite
 	static var oldMod:Bool = false;
 	var skinPixel:String; //像素箭头路径（数据保存形式类似于defaultNoteSkin）
 	static var skinPostfix:String = ''; //箭头设置给的后缀
+
+	static function resolvePixelNoteGraphic(skinName:String, postfix:String, sustain:Bool):FlxGraphic
+	{
+		if (skinName == null || skinName.length < 1)
+			return null;
+
+		var suffix:String = sustain ? 'ENDS' : '';
+		if (postfix == null)
+			postfix = '';
+		var candidates:Array<String> = [];
+		if (skinName.startsWith('pixelUI/'))
+			candidates.push(skinName + suffix + postfix);
+		else
+		{
+			candidates.push('pixelUI/' + skinName + suffix + postfix);
+			candidates.push(skinName + suffix + postfix);
+			candidates.push('game/notes/' + skinName + suffix + postfix);
+		}
+
+		for (candidate in candidates)
+		{
+			var graphic:FlxGraphic = Paths.image(candidate, null, false);
+			if (graphic != null)
+				return graphic;
+		}
+		return null;
+	}
 
 	public static function reloadPath(texture:String = '', postfix:String = '')
 	{

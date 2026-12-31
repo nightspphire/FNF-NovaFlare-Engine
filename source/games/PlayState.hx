@@ -1229,15 +1229,18 @@ class PlayState extends MusicBeatState
 		}
 	}
 
-	public function getLuaObject(tag:String, text:Bool = true):FlxSprite
+	public function getLuaObject(tag:String, text:Bool = true):Dynamic
 	{
 		#if LUA_ALLOWED
-		if (modchartSprites.exists(tag))
-			return modchartSprites.get(tag);
-		if (text && modchartTexts.exists(tag))
-			return modchartTexts.get(tag);
-		if (variables.exists(tag))
-			return variables.get(tag);
+		if (tag != null)
+		{
+			if (modchartSprites.exists(tag))
+				return modchartSprites.get(tag);
+			if (text && modchartTexts.exists(tag))
+				return modchartTexts.get(tag);
+			if (variables.exists(tag))
+				return variables.get(tag);
+		}
 		#end
 		return null;
 	}
@@ -2020,11 +2023,18 @@ class PlayState extends MusicBeatState
 		{
 			if (songData.needsVoices)
 			{
-				var playerVocals = Paths.voices(songData.song,
-					(boyfriend.vocalsFile == null || boyfriend.vocalsFile.length < 1) ? 'Player' : boyfriend.vocalsFile);
-				vocals.loadEmbedded(playerVocals != null ? playerVocals : Paths.voices(songData.song));
+				var playerVocalsFile:String = (boyfriend.vocalsFile == null || boyfriend.vocalsFile.length < 1) ? 'Player' : boyfriend.vocalsFile;
+				var playerVocals = Paths.voices(songData.song, playerVocalsFile);
+				if (playerVocals == null && playerVocalsFile != 'Player')
+					playerVocals = Paths.voices(songData.song, 'Player');
+				if (playerVocals == null)
+					playerVocals = Paths.voices(songData.song);
+				vocals.loadEmbedded(playerVocals);
 
-				var oppVocals = Paths.voices(songData.song, (dad.vocalsFile == null || dad.vocalsFile.length < 1) ? 'Opponent' : dad.vocalsFile);
+				var opponentVocalsFile:String = (dad.vocalsFile == null || dad.vocalsFile.length < 1) ? 'Opponent' : dad.vocalsFile;
+				var oppVocals = Paths.voices(songData.song, opponentVocalsFile);
+				if (oppVocals == null && opponentVocalsFile != 'Opponent')
+					oppVocals = Paths.voices(songData.song, 'Opponent');
 				if (oppVocals != null)
 				{
 					opponentVocals.loadEmbedded(oppVocals);
@@ -2339,13 +2349,16 @@ class PlayState extends MusicBeatState
 					gameObject.shader = effect.shader;
 					return;
 				}
-				var luaObject:FlxSprite = getLuaObject(obj);
+				var luaObject:Dynamic = getLuaObject(obj);
 				if (luaObject == null)
 				{
 					addTextToDebug('add shader function: NO OBJECT WITH A TAG OF \"$obj\" EXIST', FlxColor.RED);
 					return;
 				}
-				luaObject.shader = effect.shader;
+				if (Std.isOfType(luaObject, FlxSprite))
+					(cast luaObject : FlxSprite).shader = effect.shader;
+				else
+					Reflect.setProperty(luaObject, 'shader', effect.shader);
 				return;
 			}
 			var curCamFilters:Array<BitmapFilter> = camera.filters;
@@ -2423,13 +2436,16 @@ class PlayState extends MusicBeatState
 					gameObject.shader = null;
 					return;
 				}
-				var luaObject:FlxSprite = getLuaObject(obj);
+				var luaObject:Dynamic = getLuaObject(obj);
 				if (luaObject == null)
 				{
 					addTextToDebug('shaders clear function: NO OBJECT WITH A TAG OF \"$obj\" EXIST', FlxColor.RED);
 					return;
 				}
-				luaObject.shader = null;
+				if (Std.isOfType(luaObject, FlxSprite))
+					(cast luaObject : FlxSprite).shader = null;
+				else
+					Reflect.setProperty(luaObject, 'shader', null);
 				return;
 			}
 			camera.filters = [];
@@ -4605,7 +4621,9 @@ class PlayState extends MusicBeatState
 			score = daRating.score;
 			if (!note.ratingDisabled)
 				daRating.hits++;
-			note.rating = recordedJudgment.rating;
+			// Psych 1.0 mods only know sick/good/bad/shit; present Marvelous as
+			// sick to scripts so their rating popups and splashes still trigger.
+			note.rating = recordedJudgment.rating == 'marvelous' ? 'sick' : recordedJudgment.rating;
 			note.ratingMod = daRating.ratingMod;
 			totalNotesHit += daRating.ratingMod;
 		}
@@ -4616,13 +4634,13 @@ class PlayState extends MusicBeatState
 			note.ratingMod = daRating.ratingMod;
 			if (!note.ratingDisabled)
 				daRating.hits++;
-			note.rating = daRating.name;
+			note.rating = daRating.name == 'marvelous' ? 'sick' : daRating.name;
 			score = daRating.score;
 
 			@:privateAccess replayExam.recordJudgment(note.strumTime, note.noteData, noteDiff / playbackRate, daRating.name, note.isSustainNote);
 		}
 
-		if (daRating.noteSplash && !note.noteSplashData.disabled)
+		if ((daRating.noteSplash || daRating.name == 'sick' || daRating.name == 'marvelous') && !note.noteSplashData.disabled)
 			spawnNoteSplashOnNote(note);
 
 		if (ClientPrefs.data.playOpponent ? !cpuControlled_opponent : !cpuControlled)

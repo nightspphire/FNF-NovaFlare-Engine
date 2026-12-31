@@ -80,7 +80,15 @@ class MultiplayerCharacters
 		if (selected == null || selected.length == 0)
 			return null;
 
-		var lower:String = selected.toLowerCase();
+		return findEntry(selected);
+	}
+
+	/** Finds a UMM folder by name, case-insensitively. */
+	public static function findEntry(name:String):Null<MultiplayerCharacterEntry>
+	{
+		if (name == null || name.length == 0)
+			return null;
+		var lower:String = name.toLowerCase();
 		for (entry in getList())
 			if (entry.name.toLowerCase() == lower)
 				return entry;

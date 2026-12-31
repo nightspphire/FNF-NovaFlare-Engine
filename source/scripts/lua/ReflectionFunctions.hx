@@ -200,7 +200,7 @@ class ReflectionFunctions
 		});
 		funk.set("callMethodFromClass", function(className:String, funcToRun:String, ?args:Array<Dynamic> = null)
 		{
-			return callMethodFromObject(Type.resolveClass(className), funcToRun, parseInstances(args));
+			return callMethodFromObject(resolveClass(className), funcToRun, parseInstances(args));
 		});
 
 		funk.set("createInstance", function(variableToSave:String, className:String, ?args:Array<Dynamic> = null)
@@ -210,11 +210,11 @@ class ReflectionFunctions
 			{
 				if (args == null)
 					args = [];
-				var myType:Dynamic = Type.resolveClass(className);
+				var myType:Dynamic = resolveClass(className);
 
 				if (myType == null)
 				{
-					FunkinLua.luaTrace('createInstance: Variable $variableToSave is already being used and cannot be replaced!', false, false, FlxColor.RED);
+					FunkinLua.luaTrace('createInstance: Class $className not found (variable $variableToSave)', false, false, FlxColor.RED);
 					return false;
 				}
 
@@ -290,6 +290,23 @@ class ReflectionFunctions
 		}
 
 		return variable;
+	}
+
+	static function resolveClass(className:String):Dynamic
+	{
+		if (className == null || className.length < 1)
+			return null;
+
+		var raw:String = className.trim();
+		var repointed:String = classRepoint(raw);
+		var myClass:Dynamic = Type.resolveClass(repointed);
+		if (myClass == null && repointed != raw)
+			myClass = Type.resolveClass(raw);
+		if (myClass == null && Iris.proxyImports.exists(raw))
+			myClass = Iris.proxyImports.get(raw);
+		if (myClass == null && Iris.proxyImports.exists(repointed))
+			myClass = Iris.proxyImports.get(repointed);
+		return myClass;
 	}
 
 	static function classRepoint(className:String):String

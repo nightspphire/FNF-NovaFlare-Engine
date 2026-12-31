@@ -67,6 +67,8 @@ class ShaderFunctions
 		{
 			#if (!flash && MODS_ALLOWED && sys)
 			var camera = getCam(cam);
+			if (camera == null)
+				return false;
 			if (!storedFilters.exists(shader))
 			{
 				FunkinLua.luaTrace('removeCamShader: $shader does not exist!', false, false, FlxColor.YELLOW);
@@ -91,7 +93,14 @@ class ShaderFunctions
 			return false;
 		});
 
-		funk.addLocalCallback("clearCamShaders", function(cam:String) getCam(cam).setFilters([]));
+		funk.addLocalCallback("clearCamShaders", function(cam:String)
+		{
+			var camera = getCam(cam);
+			if (camera == null)
+				return false;
+			setCameraFilters(camera, []);
+			return true;
+		});
 
 		funk.addLocalCallback("setSpriteShader", function(obj:String, shader:String)
 		{
@@ -105,18 +114,42 @@ class ShaderFunctions
 				return false;
 			}
 
+			var arr:Array<String> = funk.runtimeShaders.get(shader);
+			if (arr == null)
+				return false;
+			var target:Dynamic = null;
 			var split:Array<String> = obj.split('.');
-			var leObj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
-			{
-				leObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-			}
+				target = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
+			else
+				target = LuaUtils.getObjectDirectly(split[0]);
 
-			if (leObj != null)
+			if (target != null)
 			{
-				var arr:Array<String> = funk.runtimeShaders.get(shader);
-				leObj.shader = new FlxRuntimeShader(arr[0], arr[1]);
-				return true;
+				var runtimeShader:FlxRuntimeShader = new FlxRuntimeShader(arr[0], arr[1]);
+				if (Std.isOfType(target, FlxSprite))
+				{
+					(cast target : FlxSprite).shader = runtimeShader;
+					return true;
+				}
+				if (Std.isOfType(target, FlxCamera))
+				{
+					var camera = target;
+					var current = getCameraFilters(camera);
+					var filters:Array<openfl.filters.BitmapFilter> = current == null ? [] : current.copy();
+					filters.push(new ShaderFilter(runtimeShader));
+					setCameraFilters(camera, filters);
+					return true;
+				}
+				try
+				{
+					Reflect.setProperty(target, 'shader', runtimeShader);
+					return true;
+				}
+				catch (e:Dynamic)
+				{
+					FunkinLua.luaTrace('setSpriteShader: Object $obj cannot take a shader!', false, false, FlxColor.RED);
+				}
 			}
 			#else
 			FunkinLua.luaTrace("setSpriteShader: Platform unsupported for Runtime Shaders!", false, false, FlxColor.RED);
@@ -126,17 +159,24 @@ class ShaderFunctions
 
 		funk.set("removeSpriteShader", function(obj:String)
 		{
+			var target:Dynamic = null;
 			var split:Array<String> = obj.split('.');
-			var leObj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
-			{
-				leObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
-			}
+				target = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
+			else
+				target = LuaUtils.getObjectDirectly(split[0]);
 
-			if (leObj != null)
+			if (target != null)
 			{
-				leObj.shader = null;
-				return true;
+				try
+				{
+					if (Std.isOfType(target, FlxSprite))
+						(cast target : FlxSprite).shader = null;
+					else
+						Reflect.setProperty(target, 'shader', null);
+					return true;
+				}
+				catch (e:Dynamic) {}
 			}
 			return false;
 		});
@@ -506,13 +546,24 @@ class ShaderFunctions
 	#if (!flash && sys)
 	public static function getShader(obj:String):FlxRuntimeShader
 	{
+		if (obj == null || obj.length < 1)
+			return null;
+
 		if (storedFilters.exists(obj))
-			return cast(storedFilters[obj].shader, FlxRuntimeShader);
+		{
+			var stored = storedFilters.get(obj);
+			if (stored != null && stored.shader != null && Std.isOfType(stored.shader, FlxRuntimeShader))
+				return cast stored.shader;
+		}
 
 		var split:Array<String> = obj.split('.');
-		var target:FlxSprite = null;
+		var target:Dynamic = null;
 		if (split.length > 1)
-			target = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
+		{
+			var container:Dynamic = LuaUtils.getPropertyLoop(split);
+			if (container != null)
+				target = LuaUtils.getVarInArray(container, split[split.length - 1]);
+		}
 		else
 			target = LuaUtils.getObjectDirectly(split[0]);
 
@@ -521,7 +572,47 @@ class ShaderFunctions
 			FunkinLua.luaTrace('Error on getting shader: Object $obj not found', false, false, FlxColor.RED);
 			return null;
 		}
-		return cast(target.shader, FlxRuntimeShader);
+
+		if (Std.isOfType(target, FlxRuntimeShader))
+			return cast target;
+
+		if (Std.isOfType(target, FlxCamera))
+		{
+			var cameraFilters = getCameraFilters(target);
+			if (cameraFilters != null)
+			{
+				for (filter in cameraFilters)
+				{
+					if (Std.isOfType(filter, ShaderFilter))
+					{
+						var filterShader:Dynamic = null;
+						try
+						{
+							filterShader = Reflect.getProperty(filter, 'shader');
+						}
+						catch (e:Dynamic)
+						{
+							filterShader = null;
+						}
+						if (filterShader != null && Std.isOfType(filterShader, FlxRuntimeShader))
+							return cast filterShader;
+					}
+				}
+			}
+		}
+
+		var targetShader:Dynamic = null;
+		try
+		{
+			targetShader = Reflect.getProperty(target, 'shader');
+		}
+		catch (e:Dynamic)
+		{
+			targetShader = null;
+		}
+		if (targetShader != null && Std.isOfType(targetShader, FlxRuntimeShader))
+			return cast targetShader;
+		return null;
 	}
 
 	// FlxCamera._filters is a property; reading it dynamically does not invoke its getter.
