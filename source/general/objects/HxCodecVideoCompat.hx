@@ -31,13 +31,19 @@ class HxCodecVideoCompat extends hxcodec.flixel.FlxVideo
 		super(width, height, autoScale);
 		// Run before hxcodec's own end handler and mod listeners so looping
 		// videos are not destroyed after their first loop.
-		onEndReached.add(function():Void onEndReachedCompat(), false, 100);
+		onEndReached.add(function():Void
+		{
+			onEndReachedCompat();
+		}, false, 100);
 		onFormatSetup.add(function():Void
 		{
 			ensureCpuBitmap();
 			onTextureSetup.dispatch();
 		});
-		onDisplay.add(function():Void syncCpuFrame());
+		onDisplay.add(function():Void
+		{
+			syncCpuFrame();
+		});
 	}
 
 	override public function play(path:String, ?repeat:Bool = false)
