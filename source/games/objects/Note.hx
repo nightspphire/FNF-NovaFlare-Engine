@@ -438,19 +438,24 @@ class Note extends FlxSprite
 			if (isSustainNote)
 			{
 				var graphic = Paths.image('pixelUI/' + skinPixel + 'ENDS' + skinPostfix, null, false);
-				loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 2));
-				originalHeight = graphic.height / 2;
+				if (graphic != null)
+				{
+					loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 2));
+					originalHeight = graphic.height / 2;
+				}
 			}
 			else
 			{
 				var graphic = Paths.image('pixelUI/' + skinPixel + skinPostfix, null, false);
-				loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 5));
+				if (graphic != null)
+					loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 5));
 			}
 
 			var mania = 3;
 			if (PlayState.SONG != null)
 				mania = PlayState.SONG.mania;
-			setGraphicSize((width * (ExtraKeysHandler.instance.data.pixelScales[mania] + 0.3)) * PlayState.daPixelZoom);
+			if (frames != null)
+				setGraphicSize((width * (ExtraKeysHandler.instance.data.pixelScales[mania] + 0.3)) * PlayState.daPixelZoom);
 
 			loadPixelNoteAnims();
 			antialiasing = false;
@@ -465,15 +470,17 @@ class Note extends FlxSprite
 		else
 		{
 			if (!Cache.checkFrame(skin + skinPostfix)) addSkinCache(skin + skinPostfix);
-				
-			frames = Cache.getFrame(skin + skinPostfix);
+			if (Cache.checkFrame(skin + skinPostfix))
+			{
+				frames = Cache.getFrame(skin + skinPostfix);
 
-			if (Cache.currentTrackedAnims.get(skin + skinPostfix) != null) {
-			    animation.copyFrom(Cache.currentTrackedAnims.get(skin + skinPostfix));
-            	setGraphicSize(Std.int(frameWidth * trackedScale));
-				updateHitbox();
+				if (Cache.currentTrackedAnims.get(skin + skinPostfix) != null) {
+					animation.copyFrom(Cache.currentTrackedAnims.get(skin + skinPostfix));
+					setGraphicSize(Std.int(frameWidth * trackedScale));
+					updateHitbox();
+				}
+				else loadNoteAnims();
 			}
-			else loadNoteAnims();
 
 			if (!isSustainNote)
 			{
@@ -838,7 +845,8 @@ class Note extends FlxSprite
 		//trace('add skin cache: ' + skin);
 		var spr:FlxSprite = new FlxSprite();
 		var atlas = Paths.getSparrowAtlas(skin, null, false);
-		if (atlas == null || atlas.parent == null) return;
+		if (atlas == null) atlas = new FlxAtlasFrames(null);
+		if (atlas.parent == null) return;
 		spr.frames = atlas;
 
 		for (data in 0...colArray.length)

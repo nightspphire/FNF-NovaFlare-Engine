@@ -55,9 +55,6 @@ class FunkinLua
 
 	public var callbacks:Map<String, Dynamic> = new Map<String, Dynamic>();
 	private var reportedRuntimeErrors:Map<String, Bool> = new Map<String, Bool>();
-	#if (!flash && sys)
-	public var lastRuntimeShader:FlxRuntimeShader = null;
-	#end
 
 	public static var customFunctions:Map<String, Dynamic> = new Map<String, Dynamic>();
 
@@ -67,7 +64,6 @@ class FunkinLua
 		var times:Float = Date.now().getTime();
 		lua = LuaL.newstate();
 		LuaL.openlibs(lua);
-		LuaL.dostring(lua, "if math and not math.clamp then math.clamp = function(v, lo, hi) if v < lo then return lo end if v > hi then return hi end return v end end");
 
 		// trace('Lua version: ' + Lua.version());
 		// trace("LuaJIT version: " + Lua.versionJIT());
@@ -192,7 +188,12 @@ class FunkinLua
 					target = PlayState.instance.boyfriend;
 			}
 			if (target != null)
-				target.flipX = (target.originalFlipX != target.isPlayer);
+			{
+				if (target.multiplayerName != null && target.multiplayerName.length > 0)
+					target.flipX = !target.flipX;
+				else
+					target.flipX = (target.originalFlipX != target.isPlayer);
+			}
 		});
 
 		// Other settings
@@ -605,6 +606,22 @@ class FunkinLua
 			{
 				leObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
+			if (leObj == null && split.length == 1)
+			{
+				// Some scripts use area names like "notes" that map to the
+				// separate tap/sustain layers rather than a top-level object.
+				var ps = PlayState.instance;
+				if (ps != null)
+				{
+					if (split[0] == 'notes')
+					{
+						if (ps.tapLayer != null && ps.members.indexOf(ps.noteGroup) >= 0)
+						{
+							leObj = ps.tapLayer;
+						}
+					}
+				}
+			}
 
 			if (leObj != null)
 			{
@@ -618,6 +635,25 @@ class FunkinLua
 					instance.insert(directPos, leObj);
 					return;
 				}
+
+				var playState = PlayState.instance;
+				if (playState != null && playState.noteGroup != null)
+				{
+					var top = findTopLevelObject(instance, leObj);
+					if (top == playState.noteGroup && instance.members.indexOf(top) >= 0)
+					{
+						// Layering a note/strum child means moving the whole note
+						// layer relative to the HUD instead of shuffling the
+						// internal sustain/strum/tap order.
+						instance.remove(top, true);
+						var groupPos:Int = position;
+						if (groupPos < 0) groupPos = 0;
+						if (groupPos > instance.members.length) groupPos = instance.members.length;
+						instance.insert(groupPos, top);
+						return;
+					}
+				}
+
 				var parent:Dynamic = findContainingGroup(instance, leObj);
 				if (parent != null)
 				{
@@ -1236,13 +1272,15 @@ class FunkinLua
 							reportRuntimeErrorOnce('makeLuaSprite:missing:$image',
 								'makeLuaSprite("$tag"): image "$image" could not be loaded.');
 							leSprite.destroy();
-							return null;
+							return;
 						}
 						leSprite.loadGraphic(graphic);
 					}
 					else
 					{
-						leSprite.loadGraphic(Paths.image(image, null, null, disposeOnUpload));
+						var graphic = Paths.image(image, null, null, disposeOnUpload);
+						if (graphic != null)
+							leSprite.loadGraphic(graphic);
 					}
 				}
 				leSprite.imageName = image;
@@ -1251,7 +1289,6 @@ class FunkinLua
 			} /*else {
 				trace('stop make sprite: ' + tag);
 			} */
-			return tag;
 		});
 		set("makeAnimatedLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0, ?spriteType:String = "sparrow")
 		{
@@ -1267,7 +1304,7 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:missing:$image',
 							'makeAnimatedLuaSprite("$tag"): image "$image" could not be loaded.');
 						leSprite.destroy();
-						return null;
+						return;
 					}
 
 					try
@@ -1279,7 +1316,7 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:atlas:$image',
 							'makeAnimatedLuaSprite("$tag"): atlas "$image" could not be loaded (${Std.string(error)}).');
 						leSprite.destroy();
-						return null;
+						return;
 					}
 
 					if (leSprite.frames == null || leSprite.numFrames <= 0)
@@ -1287,19 +1324,26 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:frames:$image',
 							'makeAnimatedLuaSprite("$tag"): atlas "$image" contains no usable frames.');
 						leSprite.destroy();
-						return null;
+						return;
 					}
 				}
 				else
 				{
-					LuaUtils.loadFrames(leSprite, image, spriteType);
+					try
+					{
+						LuaUtils.loadFrames(leSprite, image, spriteType);
+					}
+					catch (error:Dynamic)
+					{
+						reportRuntimeErrorOnce('makeAnimatedLuaSprite:atlas:$image',
+							'makeAnimatedLuaSprite("$tag"): atlas "$image" could not be loaded (${Std.string(error)}).');
+					}
 				}
 				leSprite.imageName = image;
 				game.modchartSprites.set(tag, leSprite);
 			} /*else {
 				trace('stop make sprite: ' + tag);
 			} */
-			return tag;
 		});
 
 		set("makeGraphic", function(obj:String, width:Int = 256, height:Int = 256, color:String = 'FFFFFF')
@@ -1718,6 +1762,15 @@ class FunkinLua
 				else
 				{
 					luaTrace('startVideo: Video file not found: ' + videoFile, false, false, FlxColor.RED);
+					// Scripts that return Function_Stop from onStartCountdown after
+					// calling startVideo would otherwise stay stuck forever.
+					new FlxTimer().start(0.00001, function(tmr:FlxTimer)
+					{
+						if (game.endingSong)
+							game.endSong();
+						else
+							game.startCountdown();
+					}, 1);
 				}
 				return false;
 				#else

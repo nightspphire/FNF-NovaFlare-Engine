@@ -43,6 +43,18 @@ class Paths
 		if (graphic == null || graphic.isDestroyed || graphic.bitmap == null)
 		{
 			Cache.currentTrackedAssets.remove(file);
+			Cache.untrackLocalAsset(file);
+			try
+			{
+				if (FlxG.bitmap != null)
+				{
+					final bitmapCache:Map<String, FlxGraphic> = @:privateAccess FlxG.bitmap._cache;
+					if (bitmapCache.get(file) == graphic)
+						bitmapCache.remove(file);
+				}
+			}
+			catch (e:Dynamic) {}
+			Cache.pruneDestroyedFrames();
 			return null;
 		}
 		return graphic;
@@ -107,6 +119,14 @@ class Paths
 
 		// flags everything to be cleared out next unused memory clear
 		Cache.resetLocalAssets();
+		final trackedKeys = [for (key in Cache.currentTrackedAssets.keys()) key];
+		for (key in trackedKeys)
+		{
+			var graphic = Cache.currentTrackedAssets.get(key);
+			if (graphic == null || graphic.isDestroyed || graphic.bitmap == null)
+				Cache.currentTrackedAssets.remove(key);
+		}
+		Cache.pruneDestroyedFrames();
 		Cache.currentTrackedFrames = [];
 		Cache.currentTrackedAnims = [];
 		#if !html5 openfl.Assets.cache.clear("songs"); #end
@@ -787,7 +807,48 @@ class Paths
 		
 		if (allowGPU && ClientPrefs.data.cacheOnGPU && !thread)
 			bitmap.disposeOnUpload = true;
+
+		// A destroyed FlxGraphic left under this key makes fromBitmapData return
+		// the dead entry (null bitmap) instead of creating a fresh graphic.
+		if (file != null)
+		{
+			try
+			{
+				var existingGraphic:FlxGraphic = null;
+				if (FlxG.bitmap != null)
+				{
+					final bitmapCache:Map<String, FlxGraphic> = @:privateAccess FlxG.bitmap._cache;
+					existingGraphic = bitmapCache.get(file);
+				}
+				if (existingGraphic != null && (existingGraphic.isDestroyed || existingGraphic.bitmap == null))
+				{
+					final bitmapCache:Map<String, FlxGraphic> = @:privateAccess FlxG.bitmap._cache;
+					bitmapCache.remove(file);
+					Cache.currentTrackedAssets.remove(file);
+					Cache.pruneDestroyedFrames();
+				}
+			}
+			catch (e:Dynamic) {}
+		}
 		var newGraphic:FlxGraphic = FlxGraphic.fromBitmapData(bitmap, false, file);
+		if (newGraphic != null && (newGraphic.isDestroyed || newGraphic.bitmap == null))
+		{
+			if (file != null)
+			{
+				try
+				{
+					if (FlxG.bitmap != null)
+					{
+						final bitmapCache:Map<String, FlxGraphic> = @:privateAccess FlxG.bitmap._cache;
+						bitmapCache.remove(file);
+					}
+				}
+				catch (e:Dynamic) {}
+			}
+			newGraphic = FlxGraphic.fromBitmapData(bitmap, true, file);
+		}
+		if (newGraphic == null)
+			return null;
 		newGraphic.persist = true;
 		newGraphic.destroyOnNoUse = false;
 		newGraphic.bitmap.getTexture(FlxG.stage.context3D);
@@ -916,6 +977,8 @@ class Paths
 		#end
 		var useMod = false;
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
+		if (imageLoaded == null)
+			return new FlxAtlasFrames(null);
 
 		var myXml:Dynamic = getPath('images/$key.xml', TEXT, library, true);
 		if (Assets.exists(myXml) #if MODS_ALLOWED || (FileSystem.exists(myXml) && (useMod = true)) #end)
@@ -962,6 +1025,8 @@ class Paths
 	static public function getSparrowAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
+		if (imageLoaded == null)
+			return new FlxAtlasFrames(null);
 		#if sys
 		var directImage:String = resolveDirectFile(key, DIRECT_IMAGE_EXTENSIONS);
 		if (directImage != null)
@@ -974,6 +1039,8 @@ class Paths
 				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, File.getContent(jsonFile));
 		}
 		#end
+		try
+		{
 		#if MODS_ALLOWED
 		var xmlExists:Bool = false;
 
@@ -985,11 +1052,18 @@ class Paths
 		#else
 		return FlxAtlasFrames.fromSparrow(imageLoaded, getPath('images/$key.xml', library));
 		#end
+		}
+		catch (e:Dynamic)
+		{
+			return new FlxAtlasFrames(imageLoaded);
+		}
 	}
 
 	static public function getPackerAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
+		if (imageLoaded == null)
+			return new FlxAtlasFrames(null);
 		#if sys
 		if (resolveDirectFile(key, DIRECT_IMAGE_EXTENSIONS) != null)
 		{
@@ -998,6 +1072,8 @@ class Paths
 				return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, File.getContent(txtFile));
 		}
 		#end
+		try
+		{
 		#if MODS_ALLOWED
 		var txtExists:Bool = false;
 
@@ -1009,11 +1085,18 @@ class Paths
 		#else
 		return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, getPath('images/$key.txt', library));
 		#end
+		}
+		catch (e:Dynamic)
+		{
+			return new FlxAtlasFrames(imageLoaded);
+		}
 	}
 
 	inline static public function getAsepriteAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
+		if (imageLoaded == null)
+			return new FlxAtlasFrames(null);
 		#if MODS_ALLOWED
 		var jsonExists:Bool = false;
 

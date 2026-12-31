@@ -21,7 +21,6 @@ class HxCodecVideoCompat extends hxcodec.flixel.FlxVideo
 
 	private var muted:Bool = false;
 	private var volumeBeforeMute:Int = 100;
-	private var loopingVideo:Bool = false;
 
 	/** Compatibility with Psych 0.7.x hxCodec `FlxVideo.mute`. */
 	public var mute(get, set):Bool;
@@ -29,12 +28,6 @@ class HxCodecVideoCompat extends hxcodec.flixel.FlxVideo
 	public function new(width:Float = 320, height:Float = 240, autoScale:Bool = true)
 	{
 		super(width, height, autoScale);
-		// Run before hxcodec's own end handler and mod listeners so looping
-		// videos are not destroyed after their first loop.
-		onEndReached.add(function():Void
-		{
-			onEndReachedCompat();
-		}, false, 100);
 		onFormatSetup.add(function():Void
 		{
 			ensureCpuBitmap();
@@ -44,21 +37,6 @@ class HxCodecVideoCompat extends hxcodec.flixel.FlxVideo
 		{
 			syncCpuFrame();
 		});
-	}
-
-	override public function play(path:String, ?repeat:Bool = false)
-	{
-		loopingVideo = repeat == true;
-		super.play(path, repeat);
-	}
-
-	private function onEndReachedCompat():Void
-	{
-		if (!loopingVideo)
-			return;
-		position = 0;
-		startPlay();
-		onEndReached.cancel();
 	}
 
 	private function ensureCpuBitmap():Void

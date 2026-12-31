@@ -149,16 +149,6 @@ class PlayState extends MusicBeatState
 	public var shaderUpdates:Array<Float->Void> = [];
 	#end
 	#end
-	/** Named cameras created by Shadow Engine-style `makeLuaCamera`. */
-	public var luaCameras:Map<String, FlxCamera> = new Map<String, FlxCamera>();
-	/** Runtime shaders created by Lua `createRuntimeShader`. */
-	public var luaRuntimeShaders:Map<String, Dynamic> = new Map<String, Dynamic>();
-	/** Shader filters added by Lua/HScript `addShader`. */
-	public var luaShaderFilters:Map<String, Dynamic> = new Map<String, Dynamic>();
-	/** Compatibility fields used by Shadow Engine Lua/HScripts. */
-	public var camOffset:Float = 0;
-	public var defaultHUDZoom:Float = 1;
-	private var _baseCameras:Array<FlxCamera> = [];
 	public var BF_X:Float = 770;
 	public var BF_Y:Float = 100;
 	public var DAD_X:Float = 100;
@@ -485,7 +475,6 @@ class PlayState extends MusicBeatState
 		FlxG.cameras.add(camOther, false);
 		FlxG.cameras.add(luaVpadCam, false);
 		FlxG.cameras.add(camPause, false);
-		_baseCameras = FlxG.cameras.list.copy();
 		grpNoteSplashes = new FlxTypedGroup<NoteSplash>();
 
 		persistentUpdate = persistentDraw = true;
@@ -1240,20 +1229,13 @@ class PlayState extends MusicBeatState
 		}
 	}
 
-	public function getLuaObject(tag:String, text:Bool = true):Dynamic
+	public function getLuaObject(tag:String, text:Bool = true):FlxSprite
 	{
 		#if LUA_ALLOWED
-		if (tag != null)
-		{
-			if (luaCameras.exists(tag))
-				return luaCameras.get(tag);
-			if (luaRuntimeShaders.exists(tag))
-				return luaRuntimeShaders.get(tag);
-			if (modchartSprites.exists(tag))
-				return modchartSprites.get(tag);
-			if (text && modchartTexts.exists(tag))
-				return modchartTexts.get(tag);
-		}
+		if (modchartSprites.exists(tag))
+			return modchartSprites.get(tag);
+		if (text && modchartTexts.exists(tag))
+			return modchartTexts.get(tag);
 		if (variables.exists(tag))
 			return variables.get(tag);
 		#end
@@ -1396,10 +1378,25 @@ class PlayState extends MusicBeatState
 		}
 		#if (LUA_ALLOWED || HSCRIPT_ALLOWED)
 		else
+		{
 			addTextToDebug("Video not found: " + fileName, FlxColor.RED);
+			if (!forMidSong)
+			{
+				new FlxTimer().start(0.00001, function(tmr:FlxTimer)
+				{
+					canPause = true;
+					inCutscene = false;
+					startAndEnd();
+				}, 1);
+			}
+		}
 		#else
 		else
+		{
 			FlxG.log.error("Video not found: " + fileName);
+			if (!forMidSong)
+				startAndEnd();
+		}
 		#end
 		#else
 		FlxG.log.warn('Platform not supported!');
@@ -5748,7 +5745,16 @@ class PlayState extends MusicBeatState
 	{
 		if (note != null)
 		{
-			var strum:StrumNote = ClientPrefs.data.playOpponent ? opponentStrums.members[note.noteData] : playerStrums.members[note.noteData];
+			var strums:FlxTypedGroup<StrumNote> = ClientPrefs.data.playOpponent ? opponentStrums : playerStrums;
+			var strum:StrumNote = null;
+			if (strums != null && note.noteData >= 0 && note.noteData < strums.length)
+				strum = strums.members[note.noteData];
+			if (strum == null)
+			{
+				strums = note.mustPress ? playerStrums : opponentStrums;
+				if (strums != null && note.noteData >= 0 && note.noteData < strums.length)
+					strum = strums.members[note.noteData];
+			}
 			if (strum != null)
 				spawnNoteSplash(strum.x, strum.y, note.noteData, note, strum);
 		}
@@ -5833,21 +5839,6 @@ class PlayState extends MusicBeatState
 		games.backend.NoteTypesConfig.clearNoteTypesData();
 
 		NoteSplash.configs.clear();
-		cleanupScriptCameras();
-		cleanupScriptTweens();
-		if (luaCameras != null)
-		{
-			for (cam in luaCameras)
-				if (cam != null && FlxG.cameras.list.contains(cam))
-					FlxG.cameras.remove(cam);
-			luaCameras.clear();
-		}
-		if (luaRuntimeShaders != null)
-		{
-			luaRuntimeShaders.clear();
-			luaShaderFilters.clear();
-		}
-		_baseCameras = [];
 		instance = null;
 
 		if (Main.getReplayOverlay() != null)
@@ -5858,88 +5849,6 @@ class PlayState extends MusicBeatState
 		camGame.filters = camHUD.filters = camOther.filters = [];
 
 		super.destroy();
-	}
-
-	private function cleanupScriptCameras():Void
-	{
-		if (_baseCameras == null || _baseCameras.length == 0 || FlxG.cameras == null || FlxG.cameras.list == null)
-			return;
-		var allowed:Map<FlxCamera, Bool> = new Map<FlxCamera, Bool>();
-		for (cam in _baseCameras)
-			if (cam != null)
-				allowed.set(cam, true);
-		final snapshot:Array<FlxCamera> = FlxG.cameras.list.copy();
-		// Remove cameras created by scripts (and destroy them).
-		for (cam in snapshot)
-		{
-			if (cam == null || allowed.exists(cam))
-				continue;
-			FlxTween.cancelTweensOf(cam);
-			if (cam.scroll != null)
-				FlxTween.cancelTweensOf(cam.scroll);
-			var guard:Int = 0;
-			while (FlxG.cameras.list.contains(cam) && guard++ < 16)
-				FlxG.cameras.remove(cam, false);
-			try
-			{
-				cam.destroy();
-			}
-			catch (e:Dynamic) {}
-		}
-		// Remove duplicate registrations of the play state's own cameras, keeping
-		// the first entry of each and preserving the base cameras for teardown.
-		var seen:Map<FlxCamera, Bool> = new Map<FlxCamera, Bool>();
-		for (cam in snapshot)
-		{
-			if (cam == null || !allowed.exists(cam) || seen.exists(cam))
-				continue;
-			seen.set(cam, true);
-			var guard:Int = 0;
-			while (countCamera(cam) > 1 && guard++ < 16)
-				FlxG.cameras.remove(cam, false);
-		}
-	}
-
-	private function countCamera(cam:FlxCamera):Int
-	{
-		var count:Int = 0;
-		for (entry in FlxG.cameras.list)
-			if (entry == cam)
-				count++;
-		return count;
-	}
-
-	private function cleanupScriptTweens():Void
-	{
-		if (modchartTweens != null)
-		{
-			final tweens:Array<FlxTween> = [for (tween in modchartTweens) tween];
-			modchartTweens.clear();
-			for (tween in tweens)
-			{
-				if (tween != null && !tween.finished)
-					tween.cancel();
-			}
-		}
-		if (modchartTimers != null)
-		{
-			final timers:Array<FlxTimer> = [for (timer in modchartTimers) timer];
-			modchartTimers.clear();
-			for (timer in timers)
-			{
-				if (timer != null && !timer.finished)
-					timer.cancel();
-			}
-		}
-		if (modchartSounds != null)
-		{
-			for (sound in modchartSounds)
-			{
-				if (sound != null)
-					sound.stop();
-			}
-			modchartSounds.clear();
-		}
 	}
 
 	var checkIfDesynced:Bool = false;
@@ -6137,6 +6046,7 @@ class PlayState extends MusicBeatState
 		if (SONG == null) return;
 		final difficultyName = Difficulty.getString();
 		set('songPath', Paths.formatToSongPath(SONG.song));
+		set('curSong', SONG.song);
 		set('bpm', SONG.bpm);
 		set('curBpm', Conductor.bpm);
 		set('crochet', Conductor.crochet);
@@ -6461,22 +6371,6 @@ class PlayState extends MusicBeatState
 
 	#if (!flash && sys)
 	public var runtimeShaders:Map<String, Array<String>> = new Map<String, Array<String>>();
-
-	public function addShader(shader:Dynamic, ?tag:String = null):Void
-	{
-		if (shader == null || camGame == null)
-			return;
-		var runtimeShader:flixel.addons.display.FlxRuntimeShader = Std.downcast(shader, flixel.addons.display.FlxRuntimeShader);
-		if (runtimeShader == null)
-			return;
-		var filter:openfl.filters.ShaderFilter = new openfl.filters.ShaderFilter(runtimeShader);
-		if (tag != null && tag.length > 0)
-			luaShaderFilters.set(tag, filter);
-		var filters:Array<openfl.filters.BitmapFilter> = camGame.filters == null ? [] : camGame.filters.copy();
-		filters.push(filter);
-		camGame.filters = filters;
-		camGame.filtersEnabled = ClientPrefs.data.shaders;
-	}
 
 	public function createRuntimeShader(shaderName:String):ErrorHandledRuntimeShader
 	{

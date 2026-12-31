@@ -312,15 +312,6 @@ class HScript implements ISharedScript {
 				return true;
 			}
 		}
-		if (!star) {
-			var resolvedClass:Dynamic = Type.resolveClass(s);
-			if (resolvedClass == null)
-				resolvedClass = Type.resolveEnum(s);
-			if (resolvedClass != null) {
-				this.interp.imports.set((as != null && as.trim() != "" ? as : Tools.last(s.split("."))), resolvedClass);
-				return true;
-			}
-		}
 		var path: String = #if MODS_ALLOWED Paths.mods() + #end
 		s.replace(".", "/");
 		if (instances.exists(path)) {
@@ -466,14 +457,6 @@ class HScript implements ISharedScript {
 
 				#if LUA_ALLOWED
 				set('createGlobalCallback', function(name: String, func: Dynamic) {
-					#if (cpp && (windows || android))
-					if (func != null) {
-						var callbackFunc = func;
-						func = Reflect.makeVarArgs(function(args: Array<Dynamic>): Dynamic {
-							return Reflect.callMethod(null, callbackFunc, args);
-						});
-					}
-					#end
 					for (script in PlayState.instance.luaArray)
 						if (script != null && script.lua != null && !script.closed)
 							Lua_helper.add_callback(script.lua, name, func);
@@ -485,14 +468,7 @@ class HScript implements ISharedScript {
 				set('createCallback', function(name: String, func: Dynamic, ?funk: FunkinLua = null) {
 					if (funk == null)
 						return;
-					#if (cpp && (windows || android))
-					if (func != null) {
-						var callbackFunc = func;
-						func = Reflect.makeVarArgs(function(args: Array<Dynamic>): Dynamic {
-							return Reflect.callMethod(null, callbackFunc, args);
-						});
-					}
-					#end
+
 					if (funk != null)
 						funk.addLocalCallback(name, func);
 					else
@@ -560,7 +536,7 @@ class HScript implements ISharedScript {
 				});
 				#end
 
-				set('game', PlayState.instance != null ? PlayState.instance : FlxG.state);
+				set('game', FlxG.state);
 				set('controls', Controls.instance);
 				set('Main', Main);
 				set('addBehindGF', function(obj:FlxBasic) { if (PlayState.instance != null) PlayState.instance.addBehindGF(obj); });

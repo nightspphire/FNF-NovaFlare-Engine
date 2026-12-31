@@ -132,17 +132,57 @@ class NoteSplash extends FlxSprite
 			var config:Dynamic = haxe.Json.parse(Paths.getTextFromFile('$path.json'));
 			if (config != null)
 			{
+				var rawScale:Dynamic = Reflect.field(config, 'scale');
+				var rawAllowRGB:Dynamic = Reflect.field(config, 'allowRGB');
+				var rawAllowPixel:Dynamic = Reflect.field(config, 'allowPixel');
+				var parsedScale:Float = 1;
+				if (rawScale != null)
+				{
+					var scaleValue:Float = rawScale;
+					if (!Math.isNaN(scaleValue) && scaleValue > 0)
+						parsedScale = scaleValue;
+				}
 				var tempConfig:NoteSplashConfig = {
 					animations: new Map(),
-					scale: config.scale,
-					allowRGB: config.allowRGB,
-					allowPixel: config.allowPixel,
-					rgb: config.rgb
+					scale: parsedScale,
+					allowRGB: rawAllowRGB == null ? true : rawAllowRGB == true,
+					allowPixel: rawAllowPixel == null ? true : rawAllowPixel == true,
+					rgb: Reflect.field(config, 'rgb')
 				}
 
-				for (i in Reflect.fields(config.animations))
+				var rawAnims:Dynamic = Reflect.field(config, 'animations');
+				if (rawAnims != null)
+				for (i in Reflect.fields(rawAnims))
 				{
-					var anim:NoteSplashAnim = Reflect.field(config.animations, i);
+					var rawAnim:Dynamic = Reflect.field(rawAnims, i);
+					if (rawAnim == null) continue;
+					var rawName:String = Reflect.field(rawAnim, 'name');
+					var rawPrefix:String = Reflect.field(rawAnim, 'prefix');
+					var rawNoteData:Dynamic = Reflect.field(rawAnim, 'noteData');
+					var rawIndices:Dynamic = Reflect.field(rawAnim, 'indices');
+					var rawOffsets:Dynamic = Reflect.field(rawAnim, 'offsets');
+					var rawFps:Dynamic = Reflect.field(rawAnim, 'fps');
+
+					var animName:String = (rawName != null && ('' + rawName).length > 0) ? '' + rawName : i;
+					var animPrefix:String = (rawPrefix != null && ('' + rawPrefix).length > 0) ? '' + rawPrefix : animName;
+					var animNoteData:Int = (rawNoteData == null) ? 0 : Std.int(rawNoteData);
+					var animIndices:Array<Int> = (rawIndices != null && Std.isOfType(rawIndices, Array)) ? cast rawIndices : [];
+					var animOffsets:Array<Float> = (rawOffsets != null && Std.isOfType(rawOffsets, Array) && rawOffsets.length >= 2) ? cast rawOffsets : [0, 0];
+					var animFps:Array<Int> = (rawFps != null && Std.isOfType(rawFps, Array) && rawFps.length >= 2) ? cast rawFps : [DEFAULT_MIN_FPS, DEFAULT_MAX_FPS];
+					if (animFps.length < 2)
+					{
+						var singleFps:Int = animFps.length == 1 && animFps[0] > 0 ? animFps[0] : DEFAULT_MAX_FPS;
+						animFps = [singleFps, singleFps];
+					}
+
+					var anim:NoteSplashAnim = {
+						name: animName,
+						noteData: animNoteData,
+						prefix: animPrefix,
+						indices: animIndices,
+						offsets: animOffsets,
+						fps: animFps
+					};
 					tempConfig.animations.set(i, anim);
 					if (anim.noteData % 4 == 0)
 						maxAnims++;
@@ -257,6 +297,31 @@ class NoteSplash extends FlxSprite
 			noteData = noteLane;
 			anim = noteDataMap.get(noteData);
 		}
+		if (anim == null)
+		{
+			// Fall back to any animation using this lane, then to the first one available.
+			for (key => name in noteDataMap)
+			{
+				if (key % Note.colArray.length == noteLane)
+				{
+					noteData = key;
+					anim = name;
+					break;
+				}
+			}
+		}
+		if (anim == null || !animation.exists(anim))
+		{
+			for (key => name in noteDataMap)
+			{
+				if (animation.exists(name))
+				{
+					noteData = key;
+					anim = name;
+					break;
+				}
+			}
+		}
 		var clip = anim != null ? animation.getByName(anim) : null;
 		if (clip == null)
 		{
@@ -352,8 +417,8 @@ class NoteSplash extends FlxSprite
 
 		offset.set(10, 10);
 		var offsets:Array<Float> = [0, 0];
-		if (conf != null) offsets = conf.offsets;
-		if (offsets != null)
+		if (conf != null && conf.offsets != null && conf.offsets.length >= 2) offsets = conf.offsets;
+		if (offsets != null && offsets.length >= 2)
 		{
 			offset.x += offsets[0];
 			offset.y += offsets[1];
@@ -429,7 +494,7 @@ class NoteSplash extends FlxSprite
 	{
 		if (!spawned || !exists) return;
 		var clip = animation.curAnim;
-		if (clip == null || clip.finished || clip.frameRate <= 0)
+		if (clip != null && (clip.finished || clip.frameRate <= 0))
 			kill();
 	}
 
@@ -485,7 +550,9 @@ class NoteSplash extends FlxSprite
 			}
 		}
 
-		scale.set(value.scale, value.scale);
+		var configScale:Float = value.scale;
+		if (Math.isNaN(configScale) || configScale <= 0) configScale = 1;
+		scale.set(configScale, configScale);
 		return config = value;
 	}
 

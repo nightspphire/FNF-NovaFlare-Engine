@@ -366,52 +366,5 @@ class ExtraFunctions
 			if (healthValue >= 0.5) return 0xFFCA5427;
 			return 0xFFCD3323;
 		});
-		funk.set("makeLuaCamera", function(tag:String, ?defaultDrawTarget:Bool = false)
-		{
-			if (tag == null || tag.length == 0)
-				return null;
-			var game = PlayState.instance;
-			if (game == null)
-				return null;
-			if (!game.luaCameras.exists(tag))
-			{
-				var cam = new FlxCamera(0, 0, FlxG.width, FlxG.height);
-				cam.bgColor = FlxColor.TRANSPARENT;
-				cam.alpha = 1;
-				game.luaCameras.set(tag, cam);
-				game.variables.set(tag, cam);
-				if (defaultDrawTarget)
-					game.variables.set('__luaCameraDefaultDraw_' + tag, true);
-			}
-			return tag;
-		});
-		funk.set("addLuaCamera", function(tag:String, ?front:Bool = false)
-		{
-			var game = PlayState.instance;
-			if (game == null || tag == null || !game.luaCameras.exists(tag))
-				return false;
-			var cam = game.luaCameras.get(tag);
-			if (cam == null)
-				return false;
-			if (!FlxG.cameras.list.contains(cam))
-				FlxG.cameras.add(cam, false);
-			if (front && FlxG.cameras.list.contains(cam))
-			{
-				FlxG.cameras.remove(cam);
-				FlxG.cameras.add(cam, false);
-			}
-			return true;
-		});
-		funk.set("removeLuaCamera", function(tag:String)
-		{
-			var game = PlayState.instance;
-			if (game == null || tag == null || !game.luaCameras.exists(tag))
-				return false;
-			var cam = game.luaCameras.get(tag);
-			if (cam != null && FlxG.cameras.list.contains(cam))
-				FlxG.cameras.remove(cam);
-			game.luaCameras.remove(tag);
-			return true;
-		});
 	}
 }

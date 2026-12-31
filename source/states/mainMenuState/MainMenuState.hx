@@ -44,7 +44,7 @@ import cpp.Lib;
 class MainMenuState extends MusicBeatState
 {
 	public static var psychEngineVersion:String = '0.7.3';
-	public static var UMMVersion:String = '0.3.5';
+	public static var UMMVersion:String = '0.3.6';
 	public static var novaFlareEngineDataVersion:Float = 4.3;
 	public static var novaFlareEngineVersion:String = '1.2.5';
 	public static var novaFlareEngineCommit:String =

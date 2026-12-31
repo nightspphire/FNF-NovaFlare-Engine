@@ -689,25 +689,14 @@ class LuaUtils
 			return FlxG.camera;
 		if (cam == null)
 			return playState.camGame;
-		var key:String = cam.trim();
-		if (playState.luaCameras != null && playState.luaCameras.exists(key))
-			return playState.luaCameras.get(key);
-		switch (key.toLowerCase())
+		switch (cam.trim().toLowerCase())
 		{
-			case 'camgame' | 'game':
-				return playState.camGame;
 			case 'camhud' | 'hud':
 				return playState.camHUD;
 			case 'camother' | 'other':
 				return playState.camOther;
 			case 'campause' | 'pause':
 				return playState.camPause;
-		}
-		if (playState.luaCameras != null)
-		{
-			for (tag => luaCam in playState.luaCameras)
-				if (tag != null && tag.toLowerCase() == key.toLowerCase())
-					return luaCam;
 		}
 		return playState.camGame;
 	}

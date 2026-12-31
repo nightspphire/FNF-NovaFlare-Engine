@@ -77,18 +77,26 @@ class Cache {
 
 	public static function checkFrame(key:String):Bool
 	{
-		if (currentTrackedFrames.get(key) == null) return false;
+		var data = currentTrackedFrames.get(key);
+		if (data == null) return false;
 
-		if (currentTrackedFrames.get(key).graphic != null
-			&& currentTrackedFrames.get(key).graphic.imageFrame != null 
-			&& currentTrackedFrames.get(key).graphic.imageFrame.frames != null 
-			&& currentTrackedFrames.get(key).graphic.imageFrame.frames.length > 0) {
+		var parentGraphic:FlxGraphic = data.graphic != null ? data.graphic : (data.frame != null ? data.frame.parent : null);
+		if (parentGraphic == null || parentGraphic.isDestroyed || parentGraphic.bitmap == null)
+		{
+			currentTrackedFrames.remove(key);
+			return false;
+		}
+
+		if (data.graphic != null
+			&& data.graphic.imageFrame != null 
+			&& data.graphic.imageFrame.frames != null 
+			&& data.graphic.imageFrame.frames.length > 0) {
 			return true;
 		}
 
-		if (currentTrackedFrames.get(key).frame != null 
-			&& currentTrackedFrames.get(key).frame.frames != null 
-			&& currentTrackedFrames.get(key).frame.frames.length > 0) {
+		if (data.frame != null 
+			&& data.frame.frames != null 
+			&& data.frame.frames.length > 0) {
 			return true;
 		}
 
@@ -98,11 +106,31 @@ class Cache {
 
 	public static function getFrame(key:String):FlxFramesCollection
 	{
-		if (currentTrackedFrames.get(key).frame != null) {
-			return currentTrackedFrames.get(key).frame;
-		} else if (currentTrackedFrames.get(key).graphic != null) {
-			return currentTrackedFrames.get(key).graphic.imageFrame;
+		var data = currentTrackedFrames.get(key);
+		if (data == null) return null;
+		if (data.frame != null) {
+			return data.frame;
+		} else if (data.graphic != null) {
+			return data.graphic.imageFrame;
 		}
 		return null;
+	}
+
+	public static function pruneDestroyedFrames():Void
+	{
+		if (currentTrackedFrames == null) return;
+		final keys = [for (k in currentTrackedFrames.keys()) k];
+		for (key in keys)
+		{
+			var data = currentTrackedFrames.get(key);
+			if (data == null)
+			{
+				currentTrackedFrames.remove(key);
+				continue;
+			}
+			var parentGraphic:FlxGraphic = data.graphic != null ? data.graphic : (data.frame != null ? data.frame.parent : null);
+			if (parentGraphic == null || parentGraphic.isDestroyed || parentGraphic.bitmap == null)
+				currentTrackedFrames.remove(key);
+		}
 	}
 }
