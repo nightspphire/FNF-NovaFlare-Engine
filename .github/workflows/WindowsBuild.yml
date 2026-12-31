@@ -136,6 +136,6 @@ jobs:
           $tag = "windows-build-${{ github.run_number }}"
           gh release view $tag --repo $repo 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --repo $repo --target "${{ github.sha }}" --title "Windows build #${{ github.run_number }}" --notes "Automated Windows build of commit ${{ github.sha }}." --prerelease
+            gh release create $tag --repo $repo --title "Windows build #${{ github.run_number }}" --notes "Automated Windows build of commit ${{ github.sha }}." --prerelease
           }
           gh release upload $tag "export\release\windows\bin\windows.zip" --repo $repo --clobber
