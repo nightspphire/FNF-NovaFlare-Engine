@@ -55,6 +55,9 @@ class FunkinLua
 
 	public var callbacks:Map<String, Dynamic> = new Map<String, Dynamic>();
 	private var reportedRuntimeErrors:Map<String, Bool> = new Map<String, Bool>();
+	#if (!flash && sys)
+	public var lastRuntimeShader:FlxRuntimeShader = null;
+	#end
 
 	public static var customFunctions:Map<String, Dynamic> = new Map<String, Dynamic>();
 
@@ -64,6 +67,7 @@ class FunkinLua
 		var times:Float = Date.now().getTime();
 		lua = LuaL.newstate();
 		LuaL.openlibs(lua);
+		LuaL.dostring(lua, "if math and not math.clamp then math.clamp = function(v, lo, hi) if v < lo then return lo end if v > hi then return hi end return v end end");
 
 		// trace('Lua version: ' + Lua.version());
 		// trace("LuaJIT version: " + Lua.versionJIT());
@@ -188,7 +192,7 @@ class FunkinLua
 					target = PlayState.instance.boyfriend;
 			}
 			if (target != null)
-				target.flipX = !target.flipX;
+				target.flipX = (target.originalFlipX != target.isPlayer);
 		});
 
 		// Other settings
@@ -1232,7 +1236,7 @@ class FunkinLua
 							reportRuntimeErrorOnce('makeLuaSprite:missing:$image',
 								'makeLuaSprite("$tag"): image "$image" could not be loaded.');
 							leSprite.destroy();
-							return;
+							return null;
 						}
 						leSprite.loadGraphic(graphic);
 					}
@@ -1247,6 +1251,7 @@ class FunkinLua
 			} /*else {
 				trace('stop make sprite: ' + tag);
 			} */
+			return tag;
 		});
 		set("makeAnimatedLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0, ?spriteType:String = "sparrow")
 		{
@@ -1262,7 +1267,7 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:missing:$image',
 							'makeAnimatedLuaSprite("$tag"): image "$image" could not be loaded.');
 						leSprite.destroy();
-						return;
+						return null;
 					}
 
 					try
@@ -1274,7 +1279,7 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:atlas:$image',
 							'makeAnimatedLuaSprite("$tag"): atlas "$image" could not be loaded (${Std.string(error)}).');
 						leSprite.destroy();
-						return;
+						return null;
 					}
 
 					if (leSprite.frames == null || leSprite.numFrames <= 0)
@@ -1282,7 +1287,7 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:frames:$image',
 							'makeAnimatedLuaSprite("$tag"): atlas "$image" contains no usable frames.');
 						leSprite.destroy();
-						return;
+						return null;
 					}
 				}
 				else
@@ -1294,6 +1299,7 @@ class FunkinLua
 			} /*else {
 				trace('stop make sprite: ' + tag);
 			} */
+			return tag;
 		});
 
 		set("makeGraphic", function(obj:String, width:Int = 256, height:Int = 256, color:String = 'FFFFFF')
@@ -1544,7 +1550,8 @@ class FunkinLua
 			var real = game.getLuaObject(obj);
 			if (real != null)
 			{
-				real.cameras = [LuaUtils.cameraFromString(camera)];
+				if (!Std.isOfType(real, FlxCamera))
+					real.cameras = [LuaUtils.cameraFromString(camera)];
 				return true;
 			}
 

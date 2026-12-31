@@ -34,7 +34,8 @@ class Cache {
 	public static function resetLocalAssets():Void
 	{
 		localAssetsMutex.acquire();
-		localTrackedAssets = [];
+		// Keep the array identity: Paths.localTrackedAssets aliases this list.
+		localTrackedAssets.splice(0, localTrackedAssets.length);
 		localAssetsMutex.release();
 	}
 

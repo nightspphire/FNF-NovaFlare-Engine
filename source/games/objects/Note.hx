@@ -520,22 +520,63 @@ class Note extends FlxSprite
 		{
 			skin = PlayState.SONG != null ? PlayState.SONG.arrowSkin : null; //兼容了铺面json设置的箭头
 			if (skin != null && skin.length > 0) {//当发现铺面json的箭头读取没问题时
-				if (Paths.fileExists('images/' + skin + '.png', IMAGE)) {
+				var resolved:String = resolveSkinPath(skin);
+				if (resolved != null) {
+					skin = resolved;
 					skinPostfix = ''; //返回为默认贴图
 					loadedNote.set(currentKey, {texture: texture, postfix: postfix, skin: skin, skinPostfix: skinPostfix});
 					return; //直接跳过后续读取,获取为铺面json的路径
-				} 
+				}
 			}
 			skin = defaultNoteSkin;
+			var resolvedDefault:String = resolveSkinPath(skin);
+			if (resolvedDefault != null)
+				skin = resolvedDefault;
 		}
 
 		skinPostfix = getNoteSkinPostfix(skin);
 
 		if (!Paths.fileExists('images/' + pathPixel + skin + skinPostfix + '.png', IMAGE)) {
-			skinPostfix = '';
+			var altSkin:String = skin.startsWith('noteSkins/') ? skin.substr('noteSkins/'.length) : 'noteSkins/' + skin;
+			if (Paths.fileExists('images/' + pathPixel + altSkin + skinPostfix + '.png', IMAGE))
+				skin = altSkin;
+			else
+				skinPostfix = '';
 		}
 
 		loadedNote.set(currentKey, {texture: texture, postfix: postfix, skin: skin, skinPostfix: skinPostfix});
+	}
+
+	/**
+	 * Finds the image for a note skin in the location the current stage reads
+	 * from (pixelUI for pixel stages) and in the legacy root/pixelUI folders
+	 * mods used before 0.7. Returns the skin path relative to that location.
+	 */
+	static function resolveSkinPath(candidate:String):Null<String>
+	{
+		if (candidate == null || candidate.length < 1)
+			return null;
+
+		final paths:Array<String> = [candidate];
+		if (candidate.startsWith('noteSkins/'))
+			paths.push(candidate.substr('noteSkins/'.length));
+		else
+			paths.push('noteSkins/' + candidate);
+
+		for (path in paths)
+		{
+			if (Paths.fileExists('images/' + (PlayState.isPixelStage ? 'pixelUI/' : '') + path + '.png', IMAGE))
+				return path;
+		}
+
+		// Some legacy mods kept a single root image even for pixel stages.
+		if (PlayState.isPixelStage)
+		{
+			for (path in paths)
+				if (Paths.fileExists('images/' + path + '.png', IMAGE))
+					return path;
+		}
+		return null;
 	}
 
 	public static function getNoteSkinPostfix(?texture:String = ''):String
@@ -784,7 +825,8 @@ class Note extends FlxSprite
 			reloadPath(defaultNoteSkin);
 		}
 
-		addSkinCache(skin + skinPostfix);
+		if (!PlayState.isPixelStage)
+			addSkinCache(skin + skinPostfix);
 
 		if (target != null) {
 			follow = target;
@@ -795,7 +837,9 @@ class Note extends FlxSprite
 	{
 		//trace('add skin cache: ' + skin);
 		var spr:FlxSprite = new FlxSprite();
-		spr.frames = Paths.getSparrowAtlas(skin, null, false);
+		var atlas = Paths.getSparrowAtlas(skin, null, false);
+		if (atlas == null || atlas.parent == null) return;
+		spr.frames = atlas;
 
 		for (data in 0...colArray.length)
 		{

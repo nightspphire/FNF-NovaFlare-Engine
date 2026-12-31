@@ -31,6 +31,23 @@ class Paths
 		return path;
 	}
 
+	/** Legacy aliases used by mod scripts that inspect or trim the asset cache. */
+	public static var currentTrackedAssets:Map<String, FlxGraphic> = Cache.currentTrackedAssets;
+	public static var localTrackedAssets:Array<String> = Cache.localTrackedAssets;
+
+	static function getCachedGraphic(file:String):FlxGraphic
+	{
+		if (file == null || !Cache.currentTrackedAssets.exists(file))
+			return null;
+		final graphic:FlxGraphic = Cache.currentTrackedAssets.get(file);
+		if (graphic == null || graphic.isDestroyed || graphic.bitmap == null)
+		{
+			Cache.currentTrackedAssets.remove(file);
+			return null;
+		}
+		return graphic;
+	}
+
 	static function releaseGraphicWhenUnused(graphic:FlxGraphic):Void
 	{
 		if (graphic == null || graphic.isDestroyed)
@@ -284,6 +301,8 @@ class Paths
 
 	public static function getPath(file:String, ?type:AssetType = TEXT, ?library:Null<String> = null, ?modsAllowed:Bool = true):String
 	{
+		if (type == null)
+			type = TEXT;
 		#if MODS_ALLOWED
 		if (modsAllowed)
 		{
@@ -643,10 +662,11 @@ class Paths
 		var directImage:String = resolveDirectFile(key, DIRECT_IMAGE_EXTENSIONS);
 		if (directImage != null)
 		{
-			if (Cache.currentTrackedAssets.exists(directImage))
+			final directCached:FlxGraphic = getCachedGraphic(directImage);
+			if (directCached != null)
 			{
 				Cache.trackLocalAsset(directImage);
-				return Cache.currentTrackedAssets.get(directImage);
+				return directCached;
 			}
 			final directBitmap:BitmapData = BitmapData.fromFile(directImage, disposeOnUpload);
 			if (directBitmap != null)
@@ -657,10 +677,11 @@ class Paths
 		#if MODS_ALLOWED
 		file = modsImages(key);
 
-		if (Cache.currentTrackedAssets.exists(file))
+		final modCached:FlxGraphic = getCachedGraphic(file);
+		if (modCached != null)
 		{
 			Cache.trackLocalAsset(file);
-			return Cache.currentTrackedAssets.get(file);
+			return modCached;
 		}
 		else if (FileSystem.exists(file))
 			bitmap = BitmapData.fromFile(file, disposeOnUpload);
@@ -668,10 +689,11 @@ class Paths
 		#end
 		{
 			file = getPath('images/$key.png', IMAGE, library);
-			if (Cache.currentTrackedAssets.exists(file))
+			final libCached:FlxGraphic = getCachedGraphic(file);
+			if (libCached != null)
 			{
 				Cache.trackLocalAsset(file);
-				return Cache.currentTrackedAssets.get(file);
+				return libCached;
 			}
 			else if (Assets.exists(file, IMAGE)) {
 				bitmap = Assets.getBitmapData(file);
@@ -696,10 +718,11 @@ class Paths
 		#if MODS_ALLOWED
 		file = modsExImages(key);
 
-		if (Cache.currentTrackedAssets.exists(file))
+		final modCached:FlxGraphic = getCachedGraphic(file);
+		if (modCached != null)
 		{
 			Cache.trackLocalAsset(file);
-			return Cache.currentTrackedAssets.get(file);
+			return modCached;
 		}
 		else if (FileSystem.exists(file))
 			bitmap = BitmapData.fromFile(file, disposeOnUpload);
@@ -707,10 +730,11 @@ class Paths
 		#end
 		{
 			file = getPath('images/$key.png', IMAGE, library);
-			if (Cache.currentTrackedAssets.exists(file))
+			final libCached:FlxGraphic = getCachedGraphic(file);
+			if (libCached != null)
 			{
 				Cache.trackLocalAsset(file);
-				return Cache.currentTrackedAssets.get(file);
+				return libCached;
 			}
 			else if (Assets.exists(file, IMAGE)) {
 				bitmap = Assets.getBitmapData(file);
@@ -858,6 +882,8 @@ class Paths
 
 	public static function fileExists(key:String, type:AssetType, ?ignoreMods:Bool = false, ?library:String = null)
 	{
+		if (type == null)
+			type = TEXT;
 		#if MODS_ALLOWED
 		if (!ignoreMods)
 		{

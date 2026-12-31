@@ -1262,12 +1262,15 @@ class OpenGLRenderer extends DisplayObjectRenderer
 		switch (value)
 		{
 			case ADD:
+				__context3D.__setGLBlendEquation(__gl.FUNC_ADD);
 				__context3D.setBlendFactors(ONE, ONE);
 
 			case MULTIPLY:
+				__context3D.__setGLBlendEquation(__gl.FUNC_ADD);
 				__context3D.setBlendFactors(DESTINATION_COLOR, ONE_MINUS_SOURCE_ALPHA);
 
 			case SCREEN:
+				__context3D.__setGLBlendEquation(__gl.FUNC_ADD);
 				__context3D.setBlendFactors(ONE, ONE_MINUS_SOURCE_COLOR);
 
 			case SUBTRACT:
@@ -1285,6 +1288,7 @@ class OpenGLRenderer extends DisplayObjectRenderer
 			#end
 
 			default:
+				__context3D.__setGLBlendEquation(__gl.FUNC_ADD);
 				__context3D.setBlendFactors(ONE, ONE_MINUS_SOURCE_ALPHA);
 		}
 	}

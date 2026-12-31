@@ -14,6 +14,10 @@ import general.objects.HxCodecVideoCompat;
 
 class InitScriptData {
     public static function init() {
+        // Keep legacy HScript/Lua cache aliases pointing at the live engine cache
+        // even if static initialization order differed between the two classes.
+        general.backend.Paths.currentTrackedAssets = general.backend.Cache.currentTrackedAssets;
+        general.backend.Paths.localTrackedAssets = general.backend.Cache.localTrackedAssets;
         
         //psychlua
         Iris.proxyImports.set("Main", Main);
@@ -32,7 +36,7 @@ class InitScriptData {
         Iris.proxyImports.set("psychlua.TextFunctions", scripts.lua.TextFunctions);
 
 
-        //hxcodec
+        // hxcodec
         Iris.proxyImports.set("vlc.MP4Handler", MP4Handler);
         Iris.proxyImports.set("VideoHandler", VideoHandler);
         Iris.proxyImports.set("hxcodec.VideoHandler", VideoHandler);
@@ -43,6 +47,12 @@ class InitScriptData {
         #end
         Iris.proxyImports.set("objects.VideoSprite", general.objects.VideoSprite);
         Iris.proxyImports.set("VideoSprite", general.objects.VideoSprite);
+
+        // Compatibility for scripts written against newer/older Psych APIs.
+        Iris.proxyImports.set("tjson.TJSON", tjson.TJSON);
+        Iris.proxyImports.set("flixel.sound.FlxSound", flixel.sound.FlxSound);
+        Iris.proxyImports.set("flixel.system.FlxSound", flixel.sound.FlxSound);
+        Iris.proxyImports.set("states.editors.AttachedFlxText", developer.editors.ChartingState.AttachedFlxText);
 
 
         //-------------------- PSYCH v0.7.3? --------------------\\
