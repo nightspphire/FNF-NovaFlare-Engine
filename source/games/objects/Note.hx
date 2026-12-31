@@ -1,5 +1,6 @@
 ﻿package games.objects;
 
+import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.math.FlxRect;
 
 import general.backend.animation.PsychAnimationController;
