@@ -1,0 +1,57 @@
+name: PublishWindowsArtifact
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'WindowsBuild run ID whose windowsBuild artifact should be published'
+        required: true
+        type: string
+      tag:
+        description: 'Release tag to create or update'
+        required: true
+        type: string
+      commit:
+        description: 'Commit SHA the build was made from'
+        required: true
+        type: string
+      title:
+        description: 'Release title'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  Publish:
+    runs-on: windows-latest
+    steps:
+      - name: Download build artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download ${{ inputs.run_id }} --repo ${{ github.repository }} --name windowsBuild --dir artifact
+
+      - name: Create Windows zip package
+        shell: pwsh
+        run: |
+          $root = "artifact"
+          if (Test-Path "artifact\export\release\windows\bin") {
+            $root = "artifact\export\release\windows\bin"
+          }
+          if (Test-Path "$root\windows.zip") { Remove-Item "$root\windows.zip" }
+          Compress-Archive -Path "$root\*" -DestinationPath "windows.zip"
+
+      - name: Publish Windows build as Release asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repo = "${{ github.repository }}"
+          $tag = "${{ inputs.tag }}"
+          gh release view $tag --repo $repo 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $repo --target "${{ inputs.commit }}" --title "${{ inputs.title }}" --notes "Automated Windows build of commit ${{ inputs.commit }}." --prerelease
+          }
+          gh release upload $tag "windows.zip" --repo $repo --clobber
