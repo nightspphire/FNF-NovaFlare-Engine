@@ -627,7 +627,7 @@ class ShaderFunctions
 		{
 			if (funk.lastRuntimeShader != null)
 				return funk.lastRuntimeShader;
-			if (PlayState.instance != null && PlayState.instance.luaRuntimeShaders.size() == 1)
+			if (PlayState.instance != null && Lambda.count(PlayState.instance.luaRuntimeShaders) == 1)
 			{
 				for (value in PlayState.instance.luaRuntimeShaders)
 					if (Std.isOfType(value, FlxRuntimeShader))
