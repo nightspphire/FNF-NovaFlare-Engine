@@ -47,11 +47,20 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_DEBUG: api
         run: |
+          $ErrorActionPreference = 'Continue'
           $repo = "${{ github.repository }}"
           $tag = "${{ inputs.tag }}"
-          gh release view $tag --repo $repo 2>$null | Out-Null
-          if ($LASTEXITCODE -ne 0) {
+          gh release view $tag --repo $repo
+          $viewExit = $LASTEXITCODE
+          Write-Output "release view exit: $viewExit"
+          if ($viewExit -ne 0) {
             gh release create $tag --repo $repo --target "${{ inputs.commit }}" --title "${{ inputs.title }}" --notes "Automated Windows build of commit ${{ inputs.commit }}." --prerelease
+            $createExit = $LASTEXITCODE
+            Write-Output "release create exit: $createExit"
+            if ($createExit -ne 0) { exit $createExit }
           }
           gh release upload $tag "windows.zip" --repo $repo --clobber
+          Write-Output "release upload exit: $LASTEXITCODE"
+          exit $LASTEXITCODE
