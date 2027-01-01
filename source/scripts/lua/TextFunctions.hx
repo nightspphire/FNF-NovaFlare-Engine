@@ -192,6 +192,8 @@ class TextFunctions
 			var shit:FlxText = game.modchartTexts.get(tag);
 			if (shit == null)
 				return;
+			if (LuaUtils.getTargetInstance().members.indexOf(shit) >= 0)
+				return;
 			var pendingPos:Null<Int> = null;
 			if (game.pendingObjectOrders.exists(shit))
 			{

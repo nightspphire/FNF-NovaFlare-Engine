@@ -241,6 +241,9 @@ class ReflectionFunctions
 				var obj:Dynamic = PlayState.instance.variables.get(objectName);
 				var pendingPos:Null<Int> = null;
 				var objBasic:FlxBasic = Std.isOfType(obj, FlxBasic) ? cast obj : null;
+				var targetInstance = LuaUtils.getTargetInstance();
+				if (objBasic != null && targetInstance != null && targetInstance.members.indexOf(objBasic) >= 0)
+					return;
 				if (objBasic != null && PlayState.instance.pendingObjectOrders.exists(objBasic))
 				{
 					pendingPos = PlayState.instance.pendingObjectOrders.get(objBasic);

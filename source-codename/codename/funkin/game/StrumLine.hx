@@ -432,7 +432,7 @@ class StrumLine extends FlxTypedGroup<Strum> {
 	 * @param health The amount of health to add/remove
 	**/
 	public inline function addHealth(health:Float)
-		PlayState.instance.health += health * (opponentSide ? -1 : 1);
+		PlayState.instance.health += health * ((opponentSide != PlayState.opponentMode) ? -1 : 1);
 
 	/**
 	 * Generates strums, and adds them to the strumline.

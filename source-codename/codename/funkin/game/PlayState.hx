@@ -1612,10 +1612,8 @@ class PlayState extends MusicBeatState
 		if (startedCountdown && controls.RESET)
 			gameOver();
 
-		if (health <= 0 && canDie)
-			gameOver(boyfriend);
-		else if (health >= maxHealth && canDadDie)
-			gameOver(dad);
+		if (health <= 0 && (canDie || canDadDie))
+			gameOver();
 
 		if (!inCutscene)
 			keyShit();
@@ -1871,7 +1869,7 @@ class PlayState extends MusicBeatState
 	 * @param retrySFX SFX played whenever the player retries. Defaults to `retrySFX` (`gameOverEnd`)
 	 */
 	public function gameOver(?character:Character, ?deathCharID:String, ?gameOverSong:String, ?lossSFX:String, ?retrySFX:String) {
-		var charToUse:Character = character.getDefault(opponentMode ? dad : boyfriend);  // Imma still make it check null later just in case dad or bf are also null for some weird scripts  - Nex
+		var charToUse:Character = character.getDefault(boyfriend);  // Imma still make it check null later just in case dad or bf are also null for some weird scripts  - Nex
 		var event:GameOverEvent = gameAndCharsEvent("onGameOver", EventManager.get(GameOverEvent).recycle(
 			charToUse == null ? 0 : charToUse.x,
 			charToUse == null ? 0 : charToUse.y,
@@ -2391,33 +2389,39 @@ class PlayState extends MusicBeatState
 		return cpuStrums = s;
 
 	private function get_boyfriend():Character {
-		if (strumLines != null && strumLines.members[1] != null)
-			return strumLines.members[1].characters[0];
+		var index:Int = opponentMode ? 0 : 1;
+		if (strumLines != null && strumLines.members[index] != null)
+			return strumLines.members[index].characters[0];
 		return null;
 	}
 	private function set_boyfriend(bf:Character):Character {
-		if (strumLines != null && strumLines.members[1] != null)
-			strumLines.members[1].characters = [bf];
+		var index:Int = opponentMode ? 0 : 1;
+		if (strumLines != null && strumLines.members[index] != null)
+			strumLines.members[index].characters = [bf];
 		return bf;
 	}
 	private function set_bf(bf:Character):Character {
-		if (strumLines != null && strumLines.members[1] != null)
-			strumLines.members[1].characters = [bf];
+		var index:Int = opponentMode ? 0 : 1;
+		if (strumLines != null && strumLines.members[index] != null)
+			strumLines.members[index].characters = [bf];
 		return bf;
 	}
 	private function get_bf():Character {
-		if (strumLines != null && strumLines.members[1] != null)
-			return strumLines.members[1].characters[0];
+		var index:Int = opponentMode ? 0 : 1;
+		if (strumLines != null && strumLines.members[index] != null)
+			return strumLines.members[index].characters[0];
 		return null;
 	}
 	private function get_dad():Character {
-		if (strumLines != null && strumLines.members[0] != null)
-			return strumLines.members[0].characters[0];
+		var index:Int = opponentMode ? 1 : 0;
+		if (strumLines != null && strumLines.members[index] != null)
+			return strumLines.members[index].characters[0];
 		return null;
 	}
 	private function set_dad(dad:Character):Character {
-		if (strumLines != null && strumLines.members[0] != null)
-			strumLines.members[0].characters = [dad];
+		var index:Int = opponentMode ? 1 : 0;
+		if (strumLines != null && strumLines.members[index] != null)
+			strumLines.members[index].characters = [dad];
 		return dad;
 	}
 	private function get_gf():Character {

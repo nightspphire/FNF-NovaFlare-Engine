@@ -65,6 +65,7 @@ class GameplayChangersSubstate extends MusicBeatSubstate
 		optionsArray.push(new GameplayOption('Instakill on Miss', 'instakill', 'bool', false));
 		optionsArray.push(new GameplayOption('Practice Mode', 'practice', 'bool', false));
 		optionsArray.push(new GameplayOption('Botplay', 'botplay', 'bool', false));
+		optionsArray.push(new GameplayOption('Play Opponent', 'playOpponent', 'bool', false));
 	}
 
 	public function getOptionByName(name:String)
@@ -488,11 +489,18 @@ class GameplayOption
 
 	public function getValue():Dynamic
 	{
+		if (variable == 'playOpponent')
+			return ClientPrefs.data.playOpponent;
 		return ClientPrefs.data.gameplaySettings.get(variable);
 	}
 
 	public function setValue(value:Dynamic)
 	{
+		if (variable == 'playOpponent')
+		{
+			ClientPrefs.data.playOpponent = value == true;
+			return;
+		}
 		ClientPrefs.data.gameplaySettings.set(variable, value);
 	}
 

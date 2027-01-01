@@ -680,6 +680,20 @@ class FunkinLua
 					}
 				}
 				if (playState != null && Std.isOfType(leObj, FlxBasic))
+					playState.pendingObjectOrders.remove(leObj);
+
+				if (instance != null)
+				{
+					var insertPos:Int = position;
+					if (insertPos < 0) insertPos = 0;
+					if (insertPos > instance.members.length) insertPos = instance.members.length;
+					instance.insert(insertPos, leObj);
+					if (Std.isOfType(leObj, FlxSprite))
+						(cast leObj : FlxSprite).alreadyAdded = true;
+					return;
+				}
+
+				if (playState != null && Std.isOfType(leObj, FlxBasic))
 					playState.pendingObjectOrders.set(leObj, position);
 				return;
 			}
