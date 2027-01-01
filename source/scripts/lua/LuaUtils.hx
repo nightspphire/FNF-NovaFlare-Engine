@@ -41,6 +41,61 @@ class LuaUtils
 		};
 	}
 
+	public static function parseFloatSafe(value:Dynamic, fallback:Float = 0):Float
+	{
+		if (value == null)
+			return fallback;
+		if (Std.isOfType(value, String))
+		{
+			var parsed:Null<Float> = Std.parseFloat(StringTools.trim(cast value));
+			return parsed != null && !Math.isNaN(parsed) ? parsed : fallback;
+		}
+		if (Std.isOfType(value, Bool))
+			return cast(value, Bool) ? 1 : 0;
+		if (Std.isOfType(value, Int))
+			return cast(value, Int);
+		if (Std.isOfType(value, Float))
+			return cast value;
+		return fallback;
+	}
+
+	public static function coercePropertyValue(instance:Dynamic, variable:String, value:Dynamic):Dynamic
+	{
+		if (instance == null || variable == null || !Std.isOfType(value, String))
+			return value;
+		var current:Dynamic = null;
+		try
+		{
+			current = Reflect.getProperty(instance, variable);
+		}
+		catch (e:Dynamic)
+		{
+			return value;
+		}
+		if (current == null)
+			return value;
+		switch (Type.typeof(current))
+		{
+			case TFloat:
+				var parsed:Null<Float> = Std.parseFloat(StringTools.trim(cast value));
+				return parsed != null && !Math.isNaN(parsed) ? parsed : value;
+			case TInt:
+				var text:String = StringTools.trim(cast value);
+				var parsedInt:Null<Int> = Std.parseInt(text);
+				if (parsedInt != null)
+					return parsedInt;
+				var parsedFloat:Null<Float> = Std.parseFloat(text);
+				return parsedFloat != null && !Math.isNaN(parsedFloat) ? Std.int(parsedFloat) : value;
+			case TBool:
+				var text:String = StringTools.trim(cast value).toLowerCase();
+				if (text == 'true' || text == 'false')
+					return text == 'true';
+				return value;
+			default:
+				return value;
+		}
+	}
+
 	public static function setVarInArray(instance:Dynamic, variable:String, value:Dynamic, allowMaps:Bool = false):Any
 	{
 		if (variable == null)
@@ -64,7 +119,7 @@ class LuaUtils
 		}
 		if (instance == null)
 			return null;
-		Reflect.setProperty(instance, variable, value);
+		Reflect.setProperty(instance, variable, coercePropertyValue(instance, variable, value));
 		return value;
 	}
 
@@ -346,7 +401,7 @@ class LuaUtils
 		if (allowMaps && isMap(leArray))
 			leArray.set(variable, value);
 		else
-			Reflect.setProperty(leArray, variable, value);
+			Reflect.setProperty(leArray, variable, coercePropertyValue(leArray, variable, value));
 		return value;
 	}
 

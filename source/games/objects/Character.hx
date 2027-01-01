@@ -161,7 +161,7 @@ class Character extends FlxSprite
 		{
 			path = Paths.getSharedPath('characters/' + DEFAULT_CHARACTER +
 				'.json'); // If a character couldn't be found, change him to BF just to prevent a crash
-			missingCharacter = true;
+			missingCharacter = !(character != null && character.toLowerCase().startsWith('bf'));
 			// missingText = new FlxText(0, 0, 300, 'ERROR:\n$character.json', 16);
 			// missingText.alignment = CENTER;
 		}

@@ -436,6 +436,50 @@ class HScriptBase
 		#end
 		interp.variables.set('ShaderFilter', openfl.filters.ShaderFilter);
 		interp.variables.set('StringTools', StringTools);
+		interp.variables.set('BlendMode', {
+			SUBTRACT: openfl.display.BlendMode.SUBTRACT,
+			ADD: openfl.display.BlendMode.ADD,
+			MULTIPLY: openfl.display.BlendMode.MULTIPLY,
+			ALPHA: openfl.display.BlendMode.ALPHA,
+			DARKEN: openfl.display.BlendMode.DARKEN,
+			DIFFERENCE: openfl.display.BlendMode.DIFFERENCE,
+			INVERT: openfl.display.BlendMode.INVERT,
+			HARDLIGHT: openfl.display.BlendMode.HARDLIGHT,
+			LIGHTEN: openfl.display.BlendMode.LIGHTEN,
+			OVERLAY: openfl.display.BlendMode.OVERLAY,
+			SHADER: openfl.display.BlendMode.SHADER,
+			SCREEN: openfl.display.BlendMode.SCREEN
+		});
+		interp.variables.set('FlxAxes', {
+			X: flixel.util.FlxAxes.X,
+			Y: flixel.util.FlxAxes.Y,
+			XY: flixel.util.FlxAxes.XY
+		});
+		interp.variables.set('FlxTweenType', {
+			PINGPONG: 4,
+			BACKWARD: 16,
+			ONESHOT: 8,
+			PERSIST: 1,
+			LOOPING: 2
+		});
+		interp.variables.set('addShader', function(shader:Dynamic, ?camera:Dynamic)
+		{
+			if (shader == null || !Std.isOfType(shader, openfl.display.Shader))
+				return;
+			var targetCamera:FlxCamera = camera != null && Std.isOfType(camera, FlxCamera) ? cast camera : null;
+			general.backend.CrossUtil.addShader(cast shader, targetCamera);
+		});
+		interp.variables.set('removeShader', function(shader:Dynamic, ?camera:Dynamic):Bool
+		{
+			if (shader == null || !Std.isOfType(shader, openfl.display.Shader))
+				return false;
+			var targetCamera:FlxCamera = camera != null && Std.isOfType(camera, FlxCamera) ? cast camera : null;
+			return general.backend.CrossUtil.removeShader(cast shader, targetCamera);
+		});
+		interp.variables.set('CrossUtil', general.backend.CrossUtil);
+		#if hxvlc
+		interp.variables.set('PsychVideoSprite', general.objects.PsychVideoSprite);
+		#end
 		if (PlayState.instance != null) PlayState.instance.provideSongScriptGlobals(interp.variables.set, true);
 
 		syncPlayStateGlobals();

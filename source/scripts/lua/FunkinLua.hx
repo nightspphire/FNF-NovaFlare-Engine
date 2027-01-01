@@ -361,12 +361,23 @@ class FunkinLua
 					}
 		});
 		set("setGlobalFromScript", function(luaFile:String, global:String, val:Dynamic)
-		{ // returns the global from a script
+		{ // sets a global on another script
+			if (luaFile == null || global == null) return;
 			var foundScript:String = findScript(luaFile);
-			if (foundScript != null)
-				for (luaInstance in game.luaArray)
-					if (luaInstance.scriptName == foundScript)
-						luaInstance.set(global, val);
+			var normalizedFound:String = foundScript != null ? foundScript.replace('\\', '/') : null;
+			var requested:String = luaFile.replace('\\', '/');
+			if (!requested.endsWith('.lua'))
+				requested += '.lua';
+			for (luaInstance in game.luaArray)
+			{
+				if (luaInstance == null || luaInstance.closed || luaInstance.scriptName == null)
+					continue;
+				var scriptName:String = luaInstance.scriptName.replace('\\', '/');
+				if ((normalizedFound != null && scriptName == normalizedFound)
+					|| scriptName == requested
+					|| scriptName.endsWith('/' + requested))
+					luaInstance.set(global, val);
+			}
 		});
 		/*set("getGlobals", function(luaFile:String) { // returns a copy of the specified file's globals
 			var foundScript:String = findScript(luaFile);
@@ -701,7 +712,7 @@ class FunkinLua
 		});
 
 		// gay ass tweens
-		set("startTween", function(tag:String, vars:String, values:Any = null, duration:Float, options:Any = null)
+		set("startTween", function(tag:String, vars:String, values:Any = null, duration:Dynamic, options:Any = null)
 		{
 			var penisExam:Dynamic = LuaUtils.tweenPrepare(tag, vars);
 			if (penisExam != null)
@@ -709,7 +720,7 @@ class FunkinLua
 				if (values != null)
 				{
 					var myOptions:LuaTweenOptions = LuaUtils.getLuaTween(options);
-					game.modchartTweens.set(tag, FlxTween.tween(penisExam, values, duration, {
+					game.modchartTweens.set(tag, FlxTween.tween(penisExam, values, LuaUtils.parseFloatSafe(duration), {
 						type: myOptions.type,
 						ease: myOptions.ease,
 						startDelay: myOptions.startDelay,
@@ -745,34 +756,34 @@ class FunkinLua
 			}
 		});
 
-		set("doTweenX", function(tag:String, vars:String, value:Dynamic, duration:Float, ease:String)
+		set("doTweenX", function(tag:String, vars:String, value:Dynamic, duration:Dynamic, ease:String)
 		{
-			oldTweenFunction(tag, vars, {x: value}, duration, ease, 'doTweenX');
+			oldTweenFunction(tag, vars, {x: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), ease, 'doTweenX');
 		});
-		set("doTweenY", function(tag:String, vars:String, value:Dynamic, duration:Float, ease:String)
+		set("doTweenY", function(tag:String, vars:String, value:Dynamic, duration:Dynamic, ease:String)
 		{
-			oldTweenFunction(tag, vars, {y: value}, duration, ease, 'doTweenY');
+			oldTweenFunction(tag, vars, {y: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), ease, 'doTweenY');
 		});
-		set("doTweenAngle", function(tag:String, vars:String, value:Dynamic, duration:Float, ease:String)
+		set("doTweenAngle", function(tag:String, vars:String, value:Dynamic, duration:Dynamic, ease:String)
 		{
-			oldTweenFunction(tag, vars, {angle: value}, duration, ease, 'doTweenAngle');
+			oldTweenFunction(tag, vars, {angle: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), ease, 'doTweenAngle');
 		});
-		set("doTweenAlpha", function(tag:String, vars:String, value:Dynamic, duration:Float, ease:String)
+		set("doTweenAlpha", function(tag:String, vars:String, value:Dynamic, duration:Dynamic, ease:String)
 		{
-			oldTweenFunction(tag, vars, {alpha: value}, duration, ease, 'doTweenAlpha');
+			oldTweenFunction(tag, vars, {alpha: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), ease, 'doTweenAlpha');
 		});
-		set("doTweenZoom", function(tag:String, vars:String, value:Dynamic, duration:Float, ease:String)
+		set("doTweenZoom", function(tag:String, vars:String, value:Dynamic, duration:Dynamic, ease:String)
 		{
-			oldTweenFunction(tag, vars, {zoom: value}, duration, ease, 'doTweenZoom');
+			oldTweenFunction(tag, vars, {zoom: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), ease, 'doTweenZoom');
 		});
-		set("doTweenColor", function(tag:String, vars:String, targetColor:String, duration:Float, ease:String)
+		set("doTweenColor", function(tag:String, vars:String, targetColor:String, duration:Dynamic, ease:String)
 		{
 			var penisExam:Dynamic = LuaUtils.tweenPrepare(tag, vars);
 			if (penisExam != null)
 			{
 				var curColor:FlxColor = penisExam.color;
 				curColor.alphaFloat = penisExam.alpha;
-				game.modchartTweens.set(tag, FlxTween.color(penisExam, duration, curColor, CoolUtil.colorFromString(targetColor), {
+				game.modchartTweens.set(tag, FlxTween.color(penisExam, LuaUtils.parseFloatSafe(duration), curColor, CoolUtil.colorFromString(targetColor), {
 					ease: LuaUtils.getTweenEaseByString(ease),
 					onComplete: function(twn:FlxTween)
 					{
@@ -788,7 +799,7 @@ class FunkinLua
 		});
 
 		// Tween shit, but for strums
-		set("noteTweenX", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
+		set("noteTweenX", function(tag:String, note:Int, value:Dynamic, duration:Dynamic, ease:String)
 		{
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
@@ -797,7 +808,7 @@ class FunkinLua
 
 			if (testicle != null)
 			{
-				game.modchartTweens.set(tag, FlxTween.tween(testicle, {x: value}, duration, {
+				game.modchartTweens.set(tag, FlxTween.tween(testicle, {x: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), {
 					ease: LuaUtils.getTweenEaseByString(ease),
 					onComplete: function(twn:FlxTween)
 					{
@@ -807,7 +818,7 @@ class FunkinLua
 				}));
 			}
 		});
-		set("noteTweenY", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
+		set("noteTweenY", function(tag:String, note:Int, value:Dynamic, duration:Dynamic, ease:String)
 		{
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
@@ -816,7 +827,7 @@ class FunkinLua
 
 			if (testicle != null)
 			{
-				game.modchartTweens.set(tag, FlxTween.tween(testicle, {y: value}, duration, {
+				game.modchartTweens.set(tag, FlxTween.tween(testicle, {y: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), {
 					ease: LuaUtils.getTweenEaseByString(ease),
 					onComplete: function(twn:FlxTween)
 					{
@@ -826,7 +837,7 @@ class FunkinLua
 				}));
 			}
 		});
-		set("noteTweenAngle", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
+		set("noteTweenAngle", function(tag:String, note:Int, value:Dynamic, duration:Dynamic, ease:String)
 		{
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
@@ -835,7 +846,7 @@ class FunkinLua
 
 			if (testicle != null)
 			{
-				game.modchartTweens.set(tag, FlxTween.tween(testicle, {angle: value}, duration, {
+				game.modchartTweens.set(tag, FlxTween.tween(testicle, {angle: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), {
 					ease: LuaUtils.getTweenEaseByString(ease),
 					onComplete: function(twn:FlxTween)
 					{
@@ -921,7 +932,7 @@ class FunkinLua
 			}
 			return released;
 		});
-		set("noteTweenAlpha", function(tag:String, note:Int, value:Dynamic, duration:Float, ease:String)
+		set("noteTweenAlpha", function(tag:String, note:Int, value:Dynamic, duration:Dynamic, ease:String)
 		{
 			LuaUtils.cancelTween(tag);
 			if (note < 0)
@@ -930,7 +941,7 @@ class FunkinLua
 
 			if (testicle != null)
 			{
-				game.modchartTweens.set(tag, FlxTween.tween(testicle, {alpha: value}, duration, {
+				game.modchartTweens.set(tag, FlxTween.tween(testicle, {alpha: LuaUtils.parseFloatSafe(value)}, LuaUtils.parseFloatSafe(duration), {
 					ease: LuaUtils.getTweenEaseByString(ease),
 					onComplete: function(twn:FlxTween)
 					{
@@ -1310,6 +1321,8 @@ class FunkinLua
 					{
 						var graphic = Paths.image(image, null, null, disposeOnUpload);
 						if (graphic == null)
+							graphic = Paths.image(image, null, true, false);
+						if (graphic == null)
 						{
 							reportRuntimeErrorOnce('makeLuaSprite:missing:$image',
 								'makeLuaSprite("$tag"): image "$image" could not be loaded.');
@@ -1321,6 +1334,8 @@ class FunkinLua
 					else
 					{
 						var graphic = Paths.image(image, null, null, disposeOnUpload);
+						if (graphic == null)
+							graphic = Paths.image(image, null, true, false);
 						if (graphic != null)
 							leSprite.loadGraphic(graphic);
 					}
@@ -1381,6 +1396,13 @@ class FunkinLua
 					{
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:atlas:$image',
 							'makeAnimatedLuaSprite("$tag"): atlas "$image" could not be loaded (${Std.string(error)}).');
+					}
+
+					if (leSprite.frames == null || leSprite.numFrames <= 0)
+					{
+						var fallbackGraphic = Paths.image(image, null, true, false);
+						if (fallbackGraphic != null)
+							leSprite.loadGraphic(fallbackGraphic);
 					}
 				}
 				leSprite.imageName = image;

@@ -47,8 +47,14 @@ class InitScriptData {
         #end
         Iris.proxyImports.set("objects.VideoSprite", general.objects.VideoSprite);
         Iris.proxyImports.set("VideoSprite", general.objects.VideoSprite);
+        #if hxvlc
+        Iris.proxyImports.set("objects.PsychVideoSprite", general.objects.PsychVideoSprite);
+        Iris.proxyImports.set("PsychVideoSprite", general.objects.PsychVideoSprite);
+        #end
 
         // Compatibility for scripts written against newer/older Psych APIs.
+        Iris.proxyImports.set("backend.CrossUtil", general.backend.CrossUtil);
+        Iris.proxyImports.set("CrossUtil", general.backend.CrossUtil);
         Iris.proxyImports.set("tjson.TJSON", tjson.TJSON);
         Iris.proxyImports.set("flixel.sound.FlxSound", flixel.sound.FlxSound);
         Iris.proxyImports.set("flixel.system.FlxSound", flixel.sound.FlxSound);

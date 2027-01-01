@@ -61,14 +61,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function setFloat(name:String, value:Float):Void
 	{
-		final shaderParameter:ShaderParameter<Float> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader float parameter "$name" not found.');
 			return;
 		}
 
+		final shaderParameter:ShaderParameter<Float> = cast raw;
 		shaderParameter.value = [value];
 	}
 
@@ -79,14 +79,16 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function getFloat(name:String):Null<Float>
 	{
-		final shaderParameter:ShaderParameter<Float> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader float parameter "$name" not found.');
-			return null;
+			return 0.0;
 		}
 
+		final shaderParameter:ShaderParameter<Float> = cast raw;
+		if (shaderParameter.value == null || shaderParameter.value.length == 0)
+			return 0.0;
 		return shaderParameter.value[0];
 	}
 
@@ -98,14 +100,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function setFloatArray(name:String, value:Array<Float>):Void
 	{
-		final shaderParameter:ShaderParameter<Float> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader float[] parameter "$name" not found.');
 			return;
 		}
 
+		final shaderParameter:ShaderParameter<Float> = cast raw;
 		shaderParameter.value = value;
 	}
 
@@ -116,14 +118,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function getFloatArray(name:String):Null<Array<Float>>
 	{
-		final shaderParameter:ShaderParameter<Float> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader float[] parameter "$name" not found.');
 			return null;
 		}
 
+		final shaderParameter:ShaderParameter<Float> = cast raw;
 		return shaderParameter.value;
 	}
 
@@ -135,14 +137,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function setInt(name:String, value:Int):Void
 	{
-		final shaderParameter:ShaderParameter<Int> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader int parameter "$name" not found.');
 			return;
 		}
 
+		final shaderParameter:ShaderParameter<Int> = cast raw;
 		shaderParameter.value = [value];
 	}
 
@@ -153,14 +155,16 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function getInt(name:String):Null<Int>
 	{
-		final shaderParameter:ShaderParameter<Int> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader int parameter "$name" not found.');
-			return null;
+			return 0;
 		}
 
+		final shaderParameter:ShaderParameter<Int> = cast raw;
+		if (shaderParameter.value == null || shaderParameter.value.length == 0)
+			return 0;
 		return shaderParameter.value[0];
 	}
 
@@ -172,14 +176,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function setIntArray(name:String, value:Array<Int>):Void
 	{
-		final shaderParameter:ShaderParameter<Int> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader int[] parameter "$name" not found.');
 			return;
 		}
 
+		final shaderParameter:ShaderParameter<Int> = cast raw;
 		shaderParameter.value = value;
 	}
 
@@ -190,14 +194,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function getIntArray(name:String):Null<Array<Int>>
 	{
-		final shaderParameter:ShaderParameter<Int> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader int[] parameter "$name" not found.');
 			return null;
 		}
 
+		final shaderParameter:ShaderParameter<Int> = cast raw;
 		return shaderParameter.value;
 	}
 
@@ -209,14 +213,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function setBool(name:String, value:Bool):Void
 	{
-		final shaderParameter:ShaderParameter<Bool> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader bool parameter "$name" not found.');
 			return;
 		}
 
+		final shaderParameter:ShaderParameter<Bool> = cast raw;
 		shaderParameter.value = [value];
 	}
 
@@ -227,14 +231,16 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function getBool(name:String):Null<Bool>
 	{
-		final shaderParameter:ShaderParameter<Bool> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader bool parameter "$name" not found.');
-			return null;
+			return false;
 		}
 
+		final shaderParameter:ShaderParameter<Bool> = cast raw;
+		if (shaderParameter.value == null || shaderParameter.value.length == 0)
+			return false;
 		return shaderParameter.value[0];
 	}
 
@@ -246,14 +252,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function setBoolArray(name:String, value:Array<Bool>):Void
 	{
-		final shaderParameter:ShaderParameter<Bool> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader bool[] parameter "$name" not found.');
 			return;
 		}
 
+		final shaderParameter:ShaderParameter<Bool> = cast raw;
 		shaderParameter.value = value;
 	}
 
@@ -264,14 +270,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function getBoolArray(name:String):Null<Array<Bool>>
 	{
-		final shaderParameter:ShaderParameter<Bool> = Reflect.field(data, name);
-
-		if (shaderParameter == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderParameter))
 		{
 			FlxG.log.warn('Shader bool[] parameter "$name" not found.');
 			return null;
 		}
 
+		final shaderParameter:ShaderParameter<Bool> = cast raw;
 		return shaderParameter.value;
 	}
 
@@ -283,14 +289,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function setSampler2D(name:String, value:BitmapData):Void
 	{
-		final shaderInput:ShaderInput<BitmapData> = Reflect.field(data, name);
-
-		if (shaderInput == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderInput))
 		{
 			FlxG.log.warn('Shader sampler2D input "$name" not found.');
 			return;
 		}
 
+		final shaderInput:ShaderInput<BitmapData> = cast raw;
 		shaderInput.input = value;
 	}
 
@@ -302,14 +308,14 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public function getSampler2D(name:String):Null<BitmapData>
 	{
-		final shaderInput:ShaderInput<BitmapData> = Reflect.field(data, name);
-
-		if (shaderInput == null)
+		var raw:Dynamic = Reflect.field(data, name);
+		if (raw == null || !Std.isOfType(raw, ShaderInput))
 		{
 			FlxG.log.warn('Shader sampler2D input "$name" not found.');
 			return null;
 		}
 
+		final shaderInput:ShaderInput<BitmapData> = cast raw;
 		return shaderInput.input;
 	}
 

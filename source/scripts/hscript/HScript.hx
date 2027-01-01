@@ -406,6 +406,50 @@ class HScript implements ISharedScript {
 		set('ErrorHandledRuntimeShader', general.shaders.ErrorHandledShader.ErrorHandledRuntimeShader);
 		#end
 		set('ShaderFilter', openfl.filters.ShaderFilter);
+		set('BlendMode', {
+			SUBTRACT: openfl.display.BlendMode.SUBTRACT,
+			ADD: openfl.display.BlendMode.ADD,
+			MULTIPLY: openfl.display.BlendMode.MULTIPLY,
+			ALPHA: openfl.display.BlendMode.ALPHA,
+			DARKEN: openfl.display.BlendMode.DARKEN,
+			DIFFERENCE: openfl.display.BlendMode.DIFFERENCE,
+			INVERT: openfl.display.BlendMode.INVERT,
+			HARDLIGHT: openfl.display.BlendMode.HARDLIGHT,
+			LIGHTEN: openfl.display.BlendMode.LIGHTEN,
+			OVERLAY: openfl.display.BlendMode.OVERLAY,
+			SHADER: openfl.display.BlendMode.SHADER,
+			SCREEN: openfl.display.BlendMode.SCREEN
+		});
+		set('FlxAxes', {
+			X: flixel.util.FlxAxes.X,
+			Y: flixel.util.FlxAxes.Y,
+			XY: flixel.util.FlxAxes.XY
+		});
+		set('FlxTweenType', {
+			PINGPONG: 4,
+			BACKWARD: 16,
+			ONESHOT: 8,
+			PERSIST: 1,
+			LOOPING: 2
+		});
+		set('addShader', function(shader:Dynamic, ?camera:Dynamic)
+		{
+			if (shader == null || !Std.isOfType(shader, openfl.display.Shader))
+				return;
+			var targetCamera:FlxCamera = camera != null && Std.isOfType(camera, FlxCamera) ? cast camera : null;
+			general.backend.CrossUtil.addShader(cast shader, targetCamera);
+		});
+		set('removeShader', function(shader:Dynamic, ?camera:Dynamic):Bool
+		{
+			if (shader == null || !Std.isOfType(shader, openfl.display.Shader))
+				return false;
+			var targetCamera:FlxCamera = camera != null && Std.isOfType(camera, FlxCamera) ? cast camera : null;
+			return general.backend.CrossUtil.removeShader(cast shader, targetCamera);
+		});
+		set('CrossUtil', general.backend.CrossUtil);
+		#if hxvlc
+		set('PsychVideoSprite', general.objects.PsychVideoSprite);
+		#end
 		// set('StringTools', StringTools);
 		#if flxanimate
 		set('FlxAnimate', FlxAnimate);

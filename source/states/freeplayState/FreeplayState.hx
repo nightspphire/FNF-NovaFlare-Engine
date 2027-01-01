@@ -1209,6 +1209,8 @@ class FreeplayState extends MusicBeatState
 	}
 
 	public function startGame() {
+		if (curSelected >= 0 && curSelected < songsData.length)
+			Mods.currentModDirectory = songsData[curSelected].folder;
 		if (curDifficulty >= 0 && curDifficulty < Difficulty.list.length) {
 			var songLowercase:String = Paths.formatToSongPath(songsData[curSelected].songName);
 			var poop:String = Highscore.formatSong(songLowercase, curDifficulty);
