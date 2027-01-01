@@ -671,6 +671,8 @@ class FunkinLua
 						return;
 					}
 				}
+				if (playState != null && Std.isOfType(leObj, FlxBasic))
+					playState.pendingObjectOrders.set(leObj, position);
 				return;
 			}
 			luaTrace("setObjectOrder: Object " + obj + " doesn't exist!", false, false, FlxColor.RED);
@@ -1373,9 +1375,9 @@ class FunkinLua
 				}
 			}
 
-			var cock:Dynamic = PlayState.instance.getLuaObject(obj, false);
-			if (cock != null && cock.animation != null)
+			if (PlayState.instance.getLuaObject(obj, false) != null)
 			{
+				var cock:FlxSprite = PlayState.instance.getLuaObject(obj, false);
 				cock.animation.addByPrefix(name, prefix, framerate, loop);
 				if (cock.animation.curAnim == null)
 				{
@@ -1444,18 +1446,16 @@ class FunkinLua
 
 		set("setScrollFactor", function(obj:String, scrollX:Float, scrollY:Float)
 		{
-			var real:Dynamic = game.getLuaObject(obj, false);
-			if (real != null && real.scrollFactor != null)
+			var real:FlxSprite = game.getLuaObject(obj, false);
+			if (real != null)
 			{
 				real.scrollFactor.set(scrollX, scrollY);
 				return;
 			}
 
-			var object:FlxObject = Reflect.getProperty(LuaUtils.getTargetInstance(), obj);
-			if (object != null)
-			{
-				object.scrollFactor.set(scrollX, scrollY);
-			}
+			var object:Dynamic = Reflect.getProperty(LuaUtils.getTargetInstance(), obj);
+			if (Std.isOfType(object, FlxObject))
+				(cast object : FlxObject).scrollFactor.set(scrollX, scrollY);
 		});
 
 		set("addLuaSprite", function(tag:String, front:Bool = false)
@@ -1474,8 +1474,22 @@ class FunkinLua
 				return false;
 			}
 
+			var pendingPos:Null<Int> = null;
+			if (game.pendingObjectOrders.exists(mySprite))
+			{
+				pendingPos = game.pendingObjectOrders.get(mySprite);
+				game.pendingObjectOrders.remove(mySprite);
+			}
+
 			if (front)
 				LuaUtils.getTargetInstance().add(mySprite);
+			else if (pendingPos != null && !game.isDead)
+			{
+				var insertPos:Int = pendingPos;
+				if (insertPos < 0) insertPos = 0;
+				if (insertPos > game.members.length) insertPos = game.members.length;
+				game.insert(insertPos, mySprite);
+			}
 			else
 			{
 				if (!game.isDead)
@@ -1488,10 +1502,9 @@ class FunkinLua
 		});
 		set("setGraphicSize", function(obj:String, x:Int, y:Int = 0, updateHitbox:Bool = true)
 		{
-			var real:Dynamic = game.getLuaObject(obj);
-			if (real != null && Std.isOfType(real, FlxSprite))
+			if (game.getLuaObject(obj) != null)
 			{
-				var shit:FlxSprite = cast real;
+				var shit:FlxSprite = game.getLuaObject(obj);
 				shit.setGraphicSize(x, y);
 				if (updateHitbox)
 					shit.updateHitbox();
@@ -1499,27 +1512,27 @@ class FunkinLua
 			}
 
 			var split:Array<String> = obj.split('.');
-			var poop:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var poop:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				poop = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
 
-			if (poop != null)
+			if (Std.isOfType(poop, FlxSprite))
 			{
-				poop.setGraphicSize(x, y);
+				var sprite:FlxSprite = cast poop;
+				sprite.setGraphicSize(x, y);
 				if (updateHitbox)
-					poop.updateHitbox();
+					sprite.updateHitbox();
 				return;
 			}
 			luaTrace('setGraphicSize: Couldnt find object: ' + obj, false, false, FlxColor.RED);
 		});
 		set("scaleObject", function(obj:String, x:Float, y:Float, updateHitbox:Bool = true)
 		{
-			var real:Dynamic = game.getLuaObject(obj);
-			if (real != null && Std.isOfType(real, FlxSprite))
+			if (game.getLuaObject(obj) != null)
 			{
-				var shit:FlxSprite = cast real;
+				var shit:FlxSprite = game.getLuaObject(obj);
 				shit.scale.set(x, y);
 				if (updateHitbox)
 					shit.updateHitbox();
@@ -1527,35 +1540,35 @@ class FunkinLua
 			}
 
 			var split:Array<String> = obj.split('.');
-			var poop:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var poop:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				poop = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
 
-			if (poop != null)
+			if (Std.isOfType(poop, FlxSprite))
 			{
-				poop.scale.set(x, y);
+				var sprite:FlxSprite = cast poop;
+				sprite.scale.set(x, y);
 				if (updateHitbox)
-					poop.updateHitbox();
+					sprite.updateHitbox();
 				return;
 			}
 			luaTrace('scaleObject: Couldnt find object: ' + obj, false, false, FlxColor.RED);
 		});
 		set("updateHitbox", function(obj:String)
 		{
-			var real:Dynamic = game.getLuaObject(obj);
-			if (real != null && Std.isOfType(real, FlxSprite))
+			if (game.getLuaObject(obj) != null)
 			{
-				var shit:FlxSprite = cast real;
+				var shit:FlxSprite = game.getLuaObject(obj);
 				shit.updateHitbox();
 				return;
 			}
 
-			var poop:FlxSprite = Reflect.getProperty(LuaUtils.getTargetInstance(), obj);
-			if (poop != null)
+			var poop:Dynamic = Reflect.getProperty(LuaUtils.getTargetInstance(), obj);
+			if (Std.isOfType(poop, FlxSprite))
 			{
-				poop.updateHitbox();
+				(cast poop : FlxSprite).updateHitbox();
 				return;
 			}
 			luaTrace('updateHitbox: Couldnt find object: ' + obj, false, false, FlxColor.RED);
@@ -1604,24 +1617,24 @@ class FunkinLua
 
 		set("setObjectCamera", function(obj:String, camera:String = '')
 		{
-			var real:Dynamic = game.getLuaObject(obj);
-			if (real != null && Std.isOfType(real, FlxBasic))
+			var real:FlxSprite = game.getLuaObject(obj);
+			if (real != null)
 			{
-				if (!Std.isOfType(real, FlxCamera))
-					real.cameras = [LuaUtils.cameraFromString(camera)];
+				real.cameras = [LuaUtils.cameraFromString(camera)];
 				return true;
 			}
 
 			var split:Array<String> = obj.split('.');
-			var object:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var object:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				object = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
 
-			if (object != null)
+			if (Std.isOfType(object, FlxBasic))
 			{
-				object.cameras = [LuaUtils.cameraFromString(camera)];
+				if (!Std.isOfType(object, FlxCamera))
+					(cast object : FlxBasic).cameras = [LuaUtils.cameraFromString(camera)];
 				return true;
 			}
 			luaTrace("setObjectCamera: Object " + obj + " doesn't exist!", false, false, FlxColor.RED);
@@ -1629,23 +1642,23 @@ class FunkinLua
 		});
 		set("setBlendMode", function(obj:String, blend:String = '')
 		{
-			var real:Dynamic = game.getLuaObject(obj);
-			if (real != null && Std.isOfType(real, FlxSprite))
+			var real:FlxSprite = game.getLuaObject(obj);
+			if (real != null)
 			{
-				(cast real : FlxSprite).blend = LuaUtils.blendModeFromString(blend);
+				real.blend = LuaUtils.blendModeFromString(blend);
 				return true;
 			}
 
 			var split:Array<String> = obj.split('.');
-			var spr:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var spr:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				spr = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
 
-			if (spr != null)
+			if (Std.isOfType(spr, FlxSprite))
 			{
-				spr.blend = LuaUtils.blendModeFromString(blend);
+				(cast spr : FlxSprite).blend = LuaUtils.blendModeFromString(blend);
 				return true;
 			}
 			luaTrace("setBlendMode: Object " + obj + " doesn't exist!", false, false, FlxColor.RED);
@@ -1653,31 +1666,32 @@ class FunkinLua
 		});
 		set("screenCenter", function(obj:String, pos:String = 'xy')
 		{
-			var spr:Dynamic = game.getLuaObject(obj);
+			var spr:FlxSprite = game.getLuaObject(obj);
 
-			if (spr == null || !Std.isOfType(spr, FlxSprite))
+			if (spr == null)
 			{
 				var split:Array<String> = obj.split('.');
-				spr = LuaUtils.getObjectDirectly(split[0]);
+				var found:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 				if (split.length > 1)
 				{
-					spr = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
+					found = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 				}
+				if (Std.isOfType(found, FlxSprite))
+					spr = cast found;
 			}
 
-			if (spr != null && Std.isOfType(spr, FlxSprite))
+			if (spr != null)
 			{
-				var sprite:FlxSprite = cast spr;
 				switch (pos.trim().toLowerCase())
 				{
 					case 'x':
-						sprite.screenCenter(X);
+						spr.screenCenter(X);
 						return;
 					case 'y':
-						sprite.screenCenter(Y);
+						spr.screenCenter(Y);
 						return;
 					default:
-						sprite.screenCenter(XY);
+						spr.screenCenter(XY);
 						return;
 				}
 			}
@@ -1689,10 +1703,10 @@ class FunkinLua
 			var objectsArray:Array<FlxBasic> = [];
 			for (i in 0...namesArray.length)
 			{
-				var real:Dynamic = game.getLuaObject(namesArray[i]);
-				if (real != null && Std.isOfType(real, FlxBasic))
+				var real:FlxSprite = game.getLuaObject(namesArray[i]);
+				if (real != null)
 				{
-					objectsArray.push(cast real);
+					objectsArray.push(real);
 				}
 				else
 				{

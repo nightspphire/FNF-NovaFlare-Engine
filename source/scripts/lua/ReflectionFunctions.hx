@@ -1,6 +1,7 @@
 package scripts.lua;
 
 import haxe.Constraints;
+import flixel.FlxBasic;
 
 import Type.ValueType;
 
@@ -235,8 +236,22 @@ class ReflectionFunctions
 			if (PlayState.instance.variables.exists(objectName))
 			{
 				var obj:Dynamic = PlayState.instance.variables.get(objectName);
+				var pendingPos:Null<Int> = null;
+				var objBasic:FlxBasic = Std.isOfType(obj, FlxBasic) ? cast obj : null;
+				if (objBasic != null && PlayState.instance.pendingObjectOrders.exists(objBasic))
+				{
+					pendingPos = PlayState.instance.pendingObjectOrders.get(objBasic);
+					PlayState.instance.pendingObjectOrders.remove(objBasic);
+				}
 				if (inFront)
 					LuaUtils.getTargetInstance().add(obj);
+				else if (pendingPos != null && !PlayState.instance.isDead)
+				{
+					var insertPos:Int = pendingPos;
+					if (insertPos < 0) insertPos = 0;
+					if (insertPos > PlayState.instance.members.length) insertPos = PlayState.instance.members.length;
+					PlayState.instance.insert(insertPos, obj);
+				}
 				else
 				{
 					if (!PlayState.instance.isDead)

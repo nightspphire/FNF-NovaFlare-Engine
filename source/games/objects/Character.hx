@@ -394,7 +394,11 @@ class Character extends FlxSprite
 	{
 		if (multiplayerEntry == null)
 			return false;
-		return loadMultiplayerCharacter(multiplayerEntry, !multiplayerUseLeft);
+		var previousFlip:Bool = flipX;
+		if (!loadMultiplayerCharacter(multiplayerEntry, !multiplayerUseLeft))
+			return false;
+		flipX = !previousFlip;
+		return true;
 	}
 
 	override function update(elapsed:Float)

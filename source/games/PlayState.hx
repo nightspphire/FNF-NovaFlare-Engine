@@ -174,6 +174,8 @@ class PlayState extends MusicBeatState
 	public static var isPixelStage(get, never):Bool;
 	/** True when a UMM multiplayer character is selected for this playthrough. */
 	public static var forceCharacters:Bool = false;
+	/** Order requested by setObjectOrder before an object is added to the state. */
+	public var pendingObjectOrders:Map<FlxBasic, Int> = new Map<FlxBasic, Int>();
 
 	@:noCompletion
 	static function get_isPixelStage():Bool
@@ -1229,7 +1231,7 @@ class PlayState extends MusicBeatState
 		}
 	}
 
-	public function getLuaObject(tag:String, text:Bool = true):Dynamic
+	public function getLuaObject(tag:String, text:Bool = true):FlxSprite
 	{
 		#if LUA_ALLOWED
 		if (tag != null)
@@ -1239,7 +1241,11 @@ class PlayState extends MusicBeatState
 			if (text && modchartTexts.exists(tag))
 				return modchartTexts.get(tag);
 			if (variables.exists(tag))
-				return variables.get(tag);
+			{
+				var value:Dynamic = variables.get(tag);
+				if (Std.isOfType(value, FlxSprite))
+					return cast value;
+			}
 		}
 		#end
 		return null;
@@ -2349,16 +2355,13 @@ class PlayState extends MusicBeatState
 					gameObject.shader = effect.shader;
 					return;
 				}
-				var luaObject:Dynamic = getLuaObject(obj);
+				var luaObject:FlxSprite = getLuaObject(obj);
 				if (luaObject == null)
 				{
 					addTextToDebug('add shader function: NO OBJECT WITH A TAG OF \"$obj\" EXIST', FlxColor.RED);
 					return;
 				}
-				if (Std.isOfType(luaObject, FlxSprite))
-					(cast luaObject : FlxSprite).shader = effect.shader;
-				else
-					Reflect.setProperty(luaObject, 'shader', effect.shader);
+				luaObject.shader = effect.shader;
 				return;
 			}
 			var curCamFilters:Array<BitmapFilter> = camera.filters;
@@ -2436,16 +2439,13 @@ class PlayState extends MusicBeatState
 					gameObject.shader = null;
 					return;
 				}
-				var luaObject:Dynamic = getLuaObject(obj);
+				var luaObject:FlxSprite = getLuaObject(obj);
 				if (luaObject == null)
 				{
 					addTextToDebug('shaders clear function: NO OBJECT WITH A TAG OF \"$obj\" EXIST', FlxColor.RED);
 					return;
 				}
-				if (Std.isOfType(luaObject, FlxSprite))
-					(cast luaObject : FlxSprite).shader = null;
-				else
-					Reflect.setProperty(luaObject, 'shader', null);
+				luaObject.shader = null;
 				return;
 			}
 			camera.filters = [];
