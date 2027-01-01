@@ -1187,7 +1187,7 @@ class FunkinLua
 
 		set("getMidpointX", function(variable:String)
 		{
-			if (variable == null) return 0;
+			if (variable == null) return 0.0;
 			var split:Array<String> = variable.split('.');
 			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
@@ -1197,11 +1197,11 @@ class FunkinLua
 			if (Std.isOfType(obj, FlxSprite))
 				return (cast obj : FlxSprite).getMidpoint().x;
 
-			return 0;
+			return 0.0;
 		});
 		set("getMidpointY", function(variable:String)
 		{
-			if (variable == null) return 0;
+			if (variable == null) return 0.0;
 			var split:Array<String> = variable.split('.');
 			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
@@ -1211,11 +1211,11 @@ class FunkinLua
 			if (Std.isOfType(obj, FlxSprite))
 				return (cast obj : FlxSprite).getMidpoint().y;
 
-			return 0;
+			return 0.0;
 		});
 		set("getGraphicMidpointX", function(variable:String)
 		{
-			if (variable == null) return 0;
+			if (variable == null) return 0.0;
 			var split:Array<String> = variable.split('.');
 			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
@@ -1225,11 +1225,11 @@ class FunkinLua
 			if (Std.isOfType(obj, FlxSprite))
 				return (cast obj : FlxSprite).getGraphicMidpoint().x;
 
-			return 0;
+			return 0.0;
 		});
 		set("getGraphicMidpointY", function(variable:String)
 		{
-			if (variable == null) return 0;
+			if (variable == null) return 0.0;
 			var split:Array<String> = variable.split('.');
 			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
@@ -1239,11 +1239,11 @@ class FunkinLua
 			if (Std.isOfType(obj, FlxSprite))
 				return (cast obj : FlxSprite).getGraphicMidpoint().y;
 
-			return 0;
+			return 0.0;
 		});
 		set("getScreenPositionX", function(variable:String, ?camera:String)
 		{
-			if (variable == null) return 0;
+			if (variable == null) return 0.0;
 			var split:Array<String> = variable.split('.');
 			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
@@ -1253,11 +1253,11 @@ class FunkinLua
 			if (Std.isOfType(obj, FlxSprite))
 				return (cast obj : FlxSprite).getScreenPosition().x;
 
-			return 0;
+			return 0.0;
 		});
 		set("getScreenPositionY", function(variable:String, ?camera:String)
 		{
-			if (variable == null) return 0;
+			if (variable == null) return 0.0;
 			var split:Array<String> = variable.split('.');
 			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
@@ -1267,7 +1267,7 @@ class FunkinLua
 			if (Std.isOfType(obj, FlxSprite))
 				return (cast obj : FlxSprite).getScreenPosition().y;
 
-			return 0;
+			return 0.0;
 		});
 		set("characterDance", function(character:String)
 		{
