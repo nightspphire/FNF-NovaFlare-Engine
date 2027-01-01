@@ -67,6 +67,9 @@ class ReflectionFunctions
 				return null;
 			}
 
+			if (variable == 'isPixelStage' && myClass == games.PlayState && rawClassVar != 'states.PlayState')
+				return games.PlayState.isPixelStage;
+
 			if (MusicBeatState.instance.mobileControls != null && MusicBeatState.instance.mobileControls.visible == true && myClass == 'flixel.FlxG' && variable.indexOf('key') != -1)
 			{
 				var check:Dynamic;
@@ -366,6 +369,8 @@ class ReflectionFunctions
 
 		for (i in 0...args.length)
 		{
+			if (!Std.isOfType(args[i], String))
+				continue;
 			var myArg:String = cast args[i];
 			if (myArg != null && myArg.length > instanceStr.length)
 			{

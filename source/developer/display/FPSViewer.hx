@@ -41,6 +41,7 @@ class FPSViewer extends Sprite
 	public static var extraShow:ExtraCounter;
 
 	public var isHiding = true;
+	public var currentFPS:Float = 0;
 
 	function create()
 	{
@@ -68,6 +69,7 @@ class FPSViewer extends Sprite
 		// Count the event that actually advances Flixel. Native scheduler wakeups
 		// which never reach Stage are deliberately excluded.
 		DataCalc.update(visible);
+		currentFPS = Math.round(DataCalc.drawFPS > 0 ? DataCalc.drawFPS : DataCalc.updateFPS);
 		final detailed = Console.isAvailable();
 		refreshPresentation(detailed);
 

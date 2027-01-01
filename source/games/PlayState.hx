@@ -139,7 +139,7 @@ class PlayState extends MusicBeatState
 
 	#if LUA_ALLOWED
 	public var modchartTweens:Map<String, FlxTween> = new Map<String, FlxTween>();
-	public var modchartSprites:Map<String, ModchartSprite> = new Map<String, ModchartSprite>();
+	public var modchartSprites:Map<String, FlxSprite> = new Map<String, FlxSprite>();
 	public var modchartTimers:Map<String, FlxTimer> = new Map<String, FlxTimer>();
 	public var modchartSounds:Map<String, FlxSound> = new Map<String, FlxSound>();
 	public var modchartTexts:Map<String, FlxText> = new Map<String, FlxText>();
@@ -149,6 +149,15 @@ class PlayState extends MusicBeatState
 	public var shaderUpdates:Array<Float->Void> = [];
 	#end
 	#end
+	/** Named cameras created by Shadow Engine-style `makeLuaCamera`. */
+	public var luaCameras:Map<String, FlxCamera> = new Map<String, FlxCamera>();
+	/** Runtime shaders created by Lua `createRuntimeShader`. */
+	public var luaRuntimeShaders:Map<String, Dynamic> = new Map<String, Dynamic>();
+	/** Shader filters added by Lua/HScript `addShader`. */
+	public var luaShaderFilters:Map<String, Dynamic> = new Map<String, Dynamic>();
+	/** Compatibility fields used by Shadow Engine scripts. */
+	public var camOffset:Float = 0;
+	public var defaultHUDZoom:Float = 1;
 	public var BF_X:Float = 770;
 	public var BF_Y:Float = 100;
 	public var DAD_X:Float = 100;
@@ -5857,6 +5866,24 @@ class PlayState extends MusicBeatState
 		games.backend.NoteTypesConfig.clearNoteTypesData();
 
 		NoteSplash.configs.clear();
+		if (luaCameras != null)
+		{
+			for (cam in luaCameras)
+			{
+				if (cam != null && FlxG.cameras != null && FlxG.cameras.list != null && FlxG.cameras.list.contains(cam))
+				{
+					FlxTween.cancelTweensOf(cam);
+					FlxG.cameras.remove(cam, false);
+				}
+			}
+			luaCameras.clear();
+		}
+		if (luaRuntimeShaders != null)
+			luaRuntimeShaders.clear();
+		if (luaShaderFilters != null)
+			luaShaderFilters.clear();
+		if (pendingObjectOrders != null)
+			pendingObjectOrders.clear();
 		instance = null;
 
 		if (Main.getReplayOverlay() != null)
@@ -6407,6 +6434,51 @@ class PlayState extends MusicBeatState
 		#else
 		FlxG.log.warn("Platform unsupported for Runtime Shaders!");
 		return null;
+		#end
+	}
+
+	public function addShader(shader:Dynamic, ?tag:String = null):Void
+	{
+		#if (!flash && sys)
+		if (shader == null || camGame == null)
+			return;
+		var runtimeShader:flixel.addons.display.FlxRuntimeShader = null;
+		if (Std.isOfType(shader, flixel.addons.display.FlxRuntimeShader))
+			runtimeShader = cast shader;
+		if (runtimeShader == null)
+			return;
+		var filter:openfl.filters.ShaderFilter = new openfl.filters.ShaderFilter(runtimeShader);
+		if (tag != null && tag.length > 0 && luaShaderFilters != null)
+			luaShaderFilters.set(tag, filter);
+		var filters:Array<openfl.filters.BitmapFilter> = camGame.filters == null ? [] : camGame.filters.copy();
+		filters.push(filter);
+		camGame.filters = filters;
+		camGame.filtersEnabled = ClientPrefs.data.shaders;
+		#end
+	}
+
+	public function removeShader(?tag:String = null):Void
+	{
+		#if (!flash && sys)
+		if (camGame == null)
+			return;
+		var filters:Array<openfl.filters.BitmapFilter> = camGame.filters == null ? [] : camGame.filters.copy();
+		if (tag != null && tag.length > 0 && luaShaderFilters != null && luaShaderFilters.exists(tag))
+		{
+			var filter:Dynamic = luaShaderFilters.get(tag);
+			luaShaderFilters.remove(tag);
+			if (filter != null)
+				filters.remove(cast filter);
+		}
+		else if (luaShaderFilters != null)
+		{
+			for (filter in luaShaderFilters)
+				if (filter != null)
+					filters.remove(cast filter);
+			luaShaderFilters.clear();
+		}
+		camGame.filters = filters;
+		camGame.filtersEnabled = ClientPrefs.data.shaders;
 		#end
 	}
 

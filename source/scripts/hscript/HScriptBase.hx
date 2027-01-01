@@ -415,6 +415,21 @@ class HScriptBase
 		interp.variables.set('addBehindGF', function(obj:FlxBasic) { if (PlayState.instance != null) PlayState.instance.addBehindGF(obj); });
 		interp.variables.set('addBehindBF', function(obj:FlxBasic) { if (PlayState.instance != null) PlayState.instance.addBehindBF(obj); });
 		interp.variables.set('addBehindDad', function(obj:FlxBasic) { if (PlayState.instance != null) PlayState.instance.addBehindDad(obj); });
+		interp.variables.set('add', function(obj:Dynamic) {
+			if (PlayState.instance == null || !Std.isOfType(obj, FlxBasic)) return false;
+			PlayState.instance.add(cast obj);
+			return true;
+		});
+		interp.variables.set('remove', function(obj:Dynamic) {
+			if (PlayState.instance == null || !Std.isOfType(obj, FlxBasic)) return false;
+			PlayState.instance.remove(cast obj, true);
+			return true;
+		});
+		interp.variables.set('insert', function(pos:Int, obj:Dynamic) {
+			if (PlayState.instance == null || !Std.isOfType(obj, FlxBasic)) return false;
+			PlayState.instance.insert(pos, cast obj);
+			return true;
+		});
 		interp.variables.set('CustomSubstate', scripts.lua.CustomSubstate);
 		#if (!flash && sys)
 		interp.variables.set('FlxRuntimeShader', flixel.addons.display.FlxRuntimeShader);

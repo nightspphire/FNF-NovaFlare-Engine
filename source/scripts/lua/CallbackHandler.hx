@@ -3,8 +3,23 @@ package scripts.lua;
 
 class CallbackHandler
 {
-	public static inline function call(l:State, fname:String):Int
+	static function findScriptForState(l:State):FunkinLua
 	{
+		if (PlayState.instance == null || PlayState.instance.luaArray == null)
+			return null;
+		var last:FunkinLua = FunkinLua.lastCalledScript;
+		if (last != null && last.lua == l)
+			return last;
+		for (script in PlayState.instance.luaArray)
+			if (script != null && script.lua == l)
+				return script;
+		return null;
+	}
+
+	public static function call(l:State, fname:String):Int
+	{
+		var previousCallbackScript:FunkinLua = FunkinLua.currentCallbackScript;
+		FunkinLua.currentCallbackScript = findScriptForState(l);
 		try
 		{
 			// trace('calling $fname');
@@ -33,7 +48,10 @@ class CallbackHandler
 			}
 
 			if (cbf == null)
+			{
+				FunkinLua.currentCallbackScript = previousCallbackScript;
 				return 0;
+			}
 
 			var nparams:Int = Lua.gettop(l);
 			var args:Array<Dynamic> = [];
@@ -50,16 +68,19 @@ class CallbackHandler
 
 			if (ret != null)
 			{
+				FunkinLua.currentCallbackScript = previousCallbackScript;
 				Convert.toLua(l, ret);
 				return 1;
 			}
 		}
 		catch (e:Dynamic)
 		{
+			FunkinLua.currentCallbackScript = previousCallbackScript;
 			// if(Lua_helper.sendErrorsToLua) {LuaL.error(l, 'CALLBACK ERROR! ${if(e.message != null) e.message else e}');return 0;}
 			trace(e);
 			throw(e);
 		}
+		FunkinLua.currentCallbackScript = previousCallbackScript;
 		return 0;
 	}
 }

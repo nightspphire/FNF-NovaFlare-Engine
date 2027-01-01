@@ -60,7 +60,7 @@ class DeprecatedFunctions
 			FunkinLua.luaTrace("luaSpriteAddAnimationByPrefix is deprecated! Use addAnimationByPrefix instead", false, true);
 			if (PlayState.instance.modchartSprites.exists(tag))
 			{
-				var cock:ModchartSprite = PlayState.instance.modchartSprites.get(tag);
+				var cock:FlxSprite = PlayState.instance.modchartSprites.get(tag);
 				cock.animation.addByPrefix(name, prefix, framerate, loop);
 				if (cock.animation.curAnim == null)
 				{
@@ -79,7 +79,7 @@ class DeprecatedFunctions
 				{
 					die.push(Std.parseInt(strIndices[i]));
 				}
-				var pussy:ModchartSprite = PlayState.instance.modchartSprites.get(tag);
+				var pussy:FlxSprite = PlayState.instance.modchartSprites.get(tag);
 				pussy.animation.addByIndices(name, prefix, die, '', framerate, false);
 				if (pussy.animation.curAnim == null)
 				{
@@ -121,7 +121,7 @@ class DeprecatedFunctions
 			FunkinLua.luaTrace("scaleLuaSprite is deprecated! Use scaleObject instead", false, true);
 			if (PlayState.instance.modchartSprites.exists(tag))
 			{
-				var shit:ModchartSprite = PlayState.instance.modchartSprites.get(tag);
+				var shit:FlxSprite = PlayState.instance.modchartSprites.get(tag);
 				shit.scale.set(x, y);
 				shit.updateHitbox();
 				return true;

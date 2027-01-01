@@ -88,12 +88,25 @@ class HScript implements ISharedScript {
 		if (!active || interp == null || playState == null)
 			return;
 		try {
-			set('boyfriend', playState.boyfriend);
-			set('dad', playState.dad);
-			set('gf', playState.gf);
-			set('boyfriendGroup', playState.boyfriendGroup);
-			set('dadGroup', playState.dadGroup);
-			set('gfGroup', playState.gfGroup);
+			if (interp.parentInstance == playState) {
+				// Let these resolve live through parentInstance so character swaps
+				// (game.dad = newDad / dad = newDad) are seen by later references.
+				if (interp.variables != null) {
+					interp.variables.remove('boyfriend');
+					interp.variables.remove('dad');
+					interp.variables.remove('gf');
+					interp.variables.remove('boyfriendGroup');
+					interp.variables.remove('dadGroup');
+					interp.variables.remove('gfGroup');
+				}
+			} else {
+				set('boyfriend', playState.boyfriend);
+				set('dad', playState.dad);
+				set('gf', playState.gf);
+				set('boyfriendGroup', playState.boyfriendGroup);
+				set('dadGroup', playState.dadGroup);
+				set('gfGroup', playState.gfGroup);
+			}
 			set('boyfriendName', playState.boyfriend != null ? playState.boyfriend.curCharacter : '');
 			set('dadName', playState.dad != null ? playState.dad.curCharacter : '');
 			set('gfName', playState.gf != null ? playState.gf.curCharacter : '');
@@ -542,6 +555,21 @@ class HScript implements ISharedScript {
 				set('addBehindGF', function(obj:FlxBasic) { if (PlayState.instance != null) PlayState.instance.addBehindGF(obj); });
 				set('addBehindBF', function(obj:FlxBasic) { if (PlayState.instance != null) PlayState.instance.addBehindBF(obj); });
 				set('addBehindDad', function(obj:FlxBasic) { if (PlayState.instance != null) PlayState.instance.addBehindDad(obj); });
+				set('add', function(obj:Dynamic) {
+					if (PlayState.instance == null || !Std.isOfType(obj, FlxBasic)) return false;
+					PlayState.instance.add(cast obj);
+					return true;
+				});
+				set('remove', function(obj:Dynamic) {
+					if (PlayState.instance == null || !Std.isOfType(obj, FlxBasic)) return false;
+					PlayState.instance.remove(cast obj, true);
+					return true;
+				});
+				set('insert', function(pos:Int, obj:Dynamic) {
+					if (PlayState.instance == null || !Std.isOfType(obj, FlxBasic)) return false;
+					PlayState.instance.insert(pos, cast obj);
+					return true;
+				});
 				syncPlayStateGlobals();
 			}
 		}

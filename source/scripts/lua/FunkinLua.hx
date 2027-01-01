@@ -540,44 +540,50 @@ class FunkinLua
 
 		set("loadGraphic", function(variable:String, image:String, ?gridX:Int = 0, ?gridY:Int = 0, ?disposeOnUpload:Bool = true)
 		{
+			if (variable == null) return;
 			var split:Array<String> = variable.split('.');
-			var spr:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var sprObj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			var animated = gridX != 0 || gridY != 0;
 
 			if (split.length > 1)
 			{
-				spr = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
+				sprObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
 
-			if (spr != null && image != null && image.length > 0)
+			if (Std.isOfType(sprObj, FlxSprite) && image != null && image.length > 0)
 			{
-				spr.loadGraphic(Paths.image(image, null, null, disposeOnUpload), animated, gridX, gridY);
+				var graphic = Paths.image(image, null, null, disposeOnUpload);
+				if (graphic != null)
+					(cast sprObj : FlxSprite).loadGraphic(graphic, animated, gridX, gridY);
 			}
 		});
 		set("loadFrames", function(variable:String, image:String, spriteType:String = "sparrow")
 		{
+			if (variable == null) return;
 			var split:Array<String> = variable.split('.');
-			var spr:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var sprObj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
-				spr = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
+				sprObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
 
-			if (spr != null && image != null && image.length > 0)
+			if (Std.isOfType(sprObj, FlxSprite) && image != null && image.length > 0)
 			{
-				LuaUtils.loadFrames(spr, image, spriteType);
+				LuaUtils.loadFrames(cast sprObj, image, spriteType);
 			}
 		});
 
 		// shitass stuff for epic coders like me B)  *image of obama giving himself a medal*
 		set("getObjectOrder", function(obj:String)
 		{
+			if (obj == null) return -1;
 			var split:Array<String> = obj.split('.');
-			var leObj:FlxBasic = LuaUtils.getObjectDirectly(split[0]);
+			var leObjDyn:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
-				leObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
+				leObjDyn = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
+			var leObj:FlxBasic = Std.isOfType(leObjDyn, FlxBasic) ? cast leObjDyn : null;
 
 			if (leObj != null)
 			{
@@ -603,12 +609,14 @@ class FunkinLua
 		});
 		set("setObjectOrder", function(obj:String, position:Int)
 		{
+			if (obj == null) return;
 			var split:Array<String> = obj.split('.');
-			var leObj:FlxBasic = LuaUtils.getObjectDirectly(split[0]);
+			var leObjDyn:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
-				leObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
+				leObjDyn = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
+			var leObj:FlxBasic = Std.isOfType(leObjDyn, FlxBasic) ? cast leObjDyn : null;
 			if (leObj == null && split.length == 1)
 			{
 				// Some scripts use area names like "notes" that map to the
@@ -923,17 +931,19 @@ class FunkinLua
 		set("runTimer", function(tag:String, time:Float = 1, loops:Int = 1)
 		{
 			LuaUtils.cancelTimer(tag);
+			var owner:FunkinLua = FunkinLua.currentCallbackScript;
 			game.modchartTimers.set(tag, new FlxTimer().start(time, function(tmr:FlxTimer)
 			{
 				if (tmr.finished)
 				{
 					game.modchartTimers.remove(tag);
 				}
-				// Deliver to the script that created the timer first so equal tags
-				// in other scripts (for example "2" or "resetCar") do not trigger
-				// unrelated callbacks.
-				if (hasCallbackFunction('onTimerCompleted'))
-					call('onTimerCompleted', [tag, tmr.loops, tmr.loopsLeft]);
+				// Deliver to the script that created the timer so equal tags in
+				// other scripts (for example "2" or "4") do not trigger unrelated
+				// callbacks. Lua helper callbacks are shared, so use the caller
+				// captured when runTimer was invoked rather than this closure's owner.
+				if (owner != null && owner.hasCallbackFunction('onTimerCompleted'))
+					owner.call('onTimerCompleted', [tag, tmr.loops, tmr.loopsLeft]);
 				else
 					game.callOnLuas('onTimerCompleted', [tag, tmr.loops, tmr.loopsLeft]);
 				// trace('Timer Completed: ' + tag);
@@ -1177,79 +1187,85 @@ class FunkinLua
 
 		set("getMidpointX", function(variable:String)
 		{
+			if (variable == null) return 0;
 			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
-			if (obj != null)
-				return obj.getMidpoint().x;
+			if (Std.isOfType(obj, FlxSprite))
+				return (cast obj : FlxSprite).getMidpoint().x;
 
 			return 0;
 		});
 		set("getMidpointY", function(variable:String)
 		{
+			if (variable == null) return 0;
 			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
-			if (obj != null)
-				return obj.getMidpoint().y;
+			if (Std.isOfType(obj, FlxSprite))
+				return (cast obj : FlxSprite).getMidpoint().y;
 
 			return 0;
 		});
 		set("getGraphicMidpointX", function(variable:String)
 		{
+			if (variable == null) return 0;
 			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
-			if (obj != null)
-				return obj.getGraphicMidpoint().x;
+			if (Std.isOfType(obj, FlxSprite))
+				return (cast obj : FlxSprite).getGraphicMidpoint().x;
 
 			return 0;
 		});
 		set("getGraphicMidpointY", function(variable:String)
 		{
+			if (variable == null) return 0;
 			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
-			if (obj != null)
-				return obj.getGraphicMidpoint().y;
+			if (Std.isOfType(obj, FlxSprite))
+				return (cast obj : FlxSprite).getGraphicMidpoint().y;
 
 			return 0;
 		});
 		set("getScreenPositionX", function(variable:String, ?camera:String)
 		{
+			if (variable == null) return 0;
 			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
-			if (obj != null)
-				return obj.getScreenPosition().x;
+			if (Std.isOfType(obj, FlxSprite))
+				return (cast obj : FlxSprite).getScreenPosition().x;
 
 			return 0;
 		});
 		set("getScreenPositionY", function(variable:String, ?camera:String)
 		{
+			if (variable == null) return 0;
 			var split:Array<String> = variable.split('.');
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var obj:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				obj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
-			if (obj != null)
-				return obj.getScreenPosition().y;
+			if (Std.isOfType(obj, FlxSprite))
+				return (cast obj : FlxSprite).getScreenPosition().y;
 
 			return 0;
 		});
@@ -1269,6 +1285,7 @@ class FunkinLua
 
 		set("makeLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0, ?disposeOnUpload:Bool = true)
 		{
+			if (tag == null) return null;
 			tag = tag.replace('.', '');
 			if (LuaUtils.checkSpriteTag(game.modchartSprites.get(tag), image)) {
 				LuaUtils.resetSpriteTag(tag);
@@ -1283,7 +1300,7 @@ class FunkinLua
 							reportRuntimeErrorOnce('makeLuaSprite:missing:$image',
 								'makeLuaSprite("$tag"): image "$image" could not be loaded.');
 							leSprite.destroy();
-							return;
+							return tag;
 						}
 						leSprite.loadGraphic(graphic);
 					}
@@ -1300,9 +1317,11 @@ class FunkinLua
 			} /*else {
 				trace('stop make sprite: ' + tag);
 			} */
+			return tag;
 		});
 		set("makeAnimatedLuaSprite", function(tag:String, ?image:String = null, ?x:Float = 0, ?y:Float = 0, ?spriteType:String = "sparrow")
 		{
+			if (tag == null) return null;
 			tag = tag.replace('.', '');
 			if (LuaUtils.checkSpriteTag(game.modchartSprites.get(tag), image)) {
 				LuaUtils.resetSpriteTag(tag);
@@ -1315,7 +1334,7 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:missing:$image',
 							'makeAnimatedLuaSprite("$tag"): image "$image" could not be loaded.');
 						leSprite.destroy();
-						return;
+						return tag;
 					}
 
 					try
@@ -1327,7 +1346,7 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:atlas:$image',
 							'makeAnimatedLuaSprite("$tag"): atlas "$image" could not be loaded (${Std.string(error)}).');
 						leSprite.destroy();
-						return;
+						return tag;
 					}
 
 					if (leSprite.frames == null || leSprite.numFrames <= 0)
@@ -1335,7 +1354,7 @@ class FunkinLua
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:frames:$image',
 							'makeAnimatedLuaSprite("$tag"): atlas "$image" contains no usable frames.');
 						leSprite.destroy();
-						return;
+						return tag;
 					}
 				}
 				else
@@ -1355,13 +1374,15 @@ class FunkinLua
 			} /*else {
 				trace('stop make sprite: ' + tag);
 			} */
+			return tag;
 		});
 
 		set("makeGraphic", function(obj:String, width:Int = 256, height:Int = 256, color:String = 'FFFFFF')
 		{
-			var spr:FlxSprite = LuaUtils.getObjectDirectly(obj, false);
-			if (spr != null)
-				spr.makeGraphic(width, height, CoolUtil.colorFromString(color));
+			if (obj == null) return;
+			var spr:Dynamic = LuaUtils.getObjectDirectly(obj, false);
+			if (Std.isOfType(spr, FlxSprite))
+				(cast spr : FlxSprite).makeGraphic(width, height, CoolUtil.colorFromString(color));
 		});
 		set("addAnimationByPrefix", function(obj:String, name:String, prefix:String, framerate:Int = 24, loop:Bool = true)
 		{
@@ -1446,6 +1467,7 @@ class FunkinLua
 
 		set("setScrollFactor", function(obj:String, scrollX:Float, scrollY:Float)
 		{
+			if (obj == null) return;
 			var real:FlxSprite = game.getLuaObject(obj, false);
 			if (real != null)
 			{
@@ -1460,11 +1482,16 @@ class FunkinLua
 
 		set("addLuaSprite", function(tag:String, front:Bool = false)
 		{
+			if (tag == null) return false;
 			var mySprite:FlxSprite = null;
 			if (game.modchartSprites.exists(tag))
 				mySprite = game.modchartSprites.get(tag);
 			else if (game.variables.exists(tag))
-				mySprite = game.variables.get(tag);
+			{
+				var fromVar:Dynamic = game.variables.get(tag);
+				if (Std.isOfType(fromVar, FlxSprite))
+					mySprite = cast fromVar;
+			}
 
 			if (mySprite == null)
 				return false;
@@ -1502,9 +1529,10 @@ class FunkinLua
 		});
 		set("setGraphicSize", function(obj:String, x:Int, y:Int = 0, updateHitbox:Bool = true)
 		{
-			if (game.getLuaObject(obj) != null)
+			if (obj == null) return;
+			var shit:FlxSprite = game.getLuaObject(obj);
+			if (shit != null)
 			{
-				var shit:FlxSprite = game.getLuaObject(obj);
 				shit.setGraphicSize(x, y);
 				if (updateHitbox)
 					shit.updateHitbox();
@@ -1530,9 +1558,10 @@ class FunkinLua
 		});
 		set("scaleObject", function(obj:String, x:Float, y:Float, updateHitbox:Bool = true)
 		{
-			if (game.getLuaObject(obj) != null)
+			if (obj == null) return;
+			var shit:FlxSprite = game.getLuaObject(obj);
+			if (shit != null)
 			{
-				var shit:FlxSprite = game.getLuaObject(obj);
 				shit.scale.set(x, y);
 				if (updateHitbox)
 					shit.updateHitbox();
@@ -1558,9 +1587,10 @@ class FunkinLua
 		});
 		set("updateHitbox", function(obj:String)
 		{
-			if (game.getLuaObject(obj) != null)
+			if (obj == null) return;
+			var shit:FlxSprite = game.getLuaObject(obj);
+			if (shit != null)
 			{
-				var shit:FlxSprite = game.getLuaObject(obj);
 				shit.updateHitbox();
 				return;
 			}
@@ -1585,12 +1615,17 @@ class FunkinLua
 
 		set("removeLuaSprite", function(tag:String, destroy:Bool = true)
 		{
-			if (!game.modchartSprites.exists(tag))
+			if (tag == null || !game.modchartSprites.exists(tag))
 			{
 				return;
 			}
 
-			var pee:ModchartSprite = game.modchartSprites.get(tag);
+			var pee:FlxSprite = game.modchartSprites.get(tag);
+			if (pee == null)
+			{
+				game.modchartSprites.remove(tag);
+				return;
+			}
 			FlxTween.cancelTweensOf(pee);
 			LuaUtils.getTargetInstance().remove(pee, true);
 			pee.alreadyAdded = false;
@@ -1617,6 +1652,7 @@ class FunkinLua
 
 		set("setObjectCamera", function(obj:String, camera:String = '')
 		{
+			if (obj == null) return false;
 			var real:FlxSprite = game.getLuaObject(obj);
 			if (real != null)
 			{
@@ -1642,6 +1678,7 @@ class FunkinLua
 		});
 		set("setBlendMode", function(obj:String, blend:String = '')
 		{
+			if (obj == null) return false;
 			var real:FlxSprite = game.getLuaObject(obj);
 			if (real != null)
 			{
@@ -1666,6 +1703,7 @@ class FunkinLua
 		});
 		set("screenCenter", function(obj:String, pos:String = 'xy')
 		{
+			if (obj == null) return;
 			var spr:FlxSprite = game.getLuaObject(obj);
 
 			if (spr == null)
@@ -1682,6 +1720,8 @@ class FunkinLua
 
 			if (spr != null)
 			{
+				if (pos == null)
+					pos = 'xy';
 				switch (pos.trim().toLowerCase())
 				{
 					case 'x':
@@ -1703,14 +1743,20 @@ class FunkinLua
 			var objectsArray:Array<FlxBasic> = [];
 			for (i in 0...namesArray.length)
 			{
-				var real:FlxSprite = game.getLuaObject(namesArray[i]);
+				var name:String = namesArray[i];
+				if (name == null)
+				{
+					objectsArray.push(null);
+					continue;
+				}
+				var real:FlxSprite = game.getLuaObject(name);
 				if (real != null)
 				{
 					objectsArray.push(real);
 				}
 				else
 				{
-					var prop:Dynamic = Reflect.getProperty(LuaUtils.getTargetInstance(), namesArray[i]);
+					var prop:Dynamic = Reflect.getProperty(LuaUtils.getTargetInstance(), name);
 					objectsArray.push(Std.isOfType(prop, FlxBasic) ? cast prop : null);
 				}
 			}
@@ -1723,15 +1769,20 @@ class FunkinLua
 		});
 		set("getPixelColor", function(obj:String, x:Int, y:Int)
 		{
+			if (obj == null) return FlxColor.BLACK;
 			var split:Array<String> = obj.split('.');
-			var spr:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
+			var spr:Dynamic = LuaUtils.getObjectDirectly(split[0]);
 			if (split.length > 1)
 			{
 				spr = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length - 1]);
 			}
 
-			if (spr != null)
-				return spr.pixels.getPixel32(x, y);
+			if (Std.isOfType(spr, FlxSprite))
+			{
+				var sprite:FlxSprite = cast spr;
+				if (sprite.pixels != null)
+					return sprite.pixels.getPixel32(x, y);
+			}
 			return FlxColor.BLACK;
 		});
 		set("startDialogue", function(dialogueFile:String, music:String = null)
@@ -2061,6 +2112,8 @@ class FunkinLua
 	public var lastCalledFunction:String = '';
 
 	public static var lastCalledScript:FunkinLua = null;
+	/** Lua state whose callback is currently running (for shared Lua helper callbacks). */
+	public static var currentCallbackScript:FunkinLua = null;
 
 	public function hasCallbackFunction(func:String):Bool
 	{

@@ -397,8 +397,14 @@ class LuaUtils
 
 	inline public static function getTextObject(name:String):FlxText
 	{
-		return #if LUA_ALLOWED PlayState.instance.modchartTexts.exists(name) ? PlayState.instance.modchartTexts.get(name) : #end
-		Reflect.getProperty(PlayState.instance, name);
+		if (name == null || PlayState.instance == null)
+			return null;
+		#if LUA_ALLOWED
+		if (PlayState.instance.modchartTexts.exists(name))
+			return PlayState.instance.modchartTexts.get(name);
+		#end
+		var obj:Dynamic = Reflect.getProperty(PlayState.instance, name);
+		return Std.isOfType(obj, FlxText) ? cast obj : null;
 	}
 
 	public static function isOfTypes(value:Any, types:Array<Dynamic>)
@@ -506,7 +512,7 @@ class LuaUtils
 		#end
 	}
 
-	public static function checkSpriteTag(tag:ModchartSprite = null, imageName:String = ''):Bool
+	public static function checkSpriteTag(tag:FlxSprite = null, imageName:String = ''):Bool
 	{
 		#if LUA_ALLOWED
 		if (tag == null) return true;
@@ -524,7 +530,12 @@ class LuaUtils
 			return;
 		}
 
-		var target:ModchartSprite = PlayState.instance.modchartSprites.get(tag);
+		var target:FlxSprite = PlayState.instance.modchartSprites.get(tag);
+		if (target == null)
+		{
+			PlayState.instance.modchartSprites.remove(tag);
+			return;
+		}
 		PlayState.instance.remove(target, true);
 		target.kill();
 		target.destroy();
@@ -689,14 +700,31 @@ class LuaUtils
 			return FlxG.camera;
 		if (cam == null)
 			return playState.camGame;
-		switch (cam.trim().toLowerCase())
+		var key:String = cam.trim();
+		if (playState.luaCameras != null && playState.luaCameras.exists(key))
 		{
+			var luaCam:FlxCamera = playState.luaCameras.get(key);
+			if (luaCam != null)
+				return luaCam;
+		}
+		switch (key.toLowerCase())
+		{
+			case 'camgame' | 'game':
+				return playState.camGame;
 			case 'camhud' | 'hud':
 				return playState.camHUD;
 			case 'camother' | 'other':
 				return playState.camOther;
 			case 'campause' | 'pause':
 				return playState.camPause;
+		}
+		if (playState.luaCameras != null)
+		{
+			for (tag => luaCam in playState.luaCameras)
+			{
+				if (tag != null && luaCam != null && tag.toLowerCase() == key.toLowerCase())
+					return luaCam;
+			}
 		}
 		return playState.camGame;
 	}

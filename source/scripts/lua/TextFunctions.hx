@@ -7,6 +7,7 @@ class TextFunctions
 		var game:PlayState = PlayState.instance;
 		funk.set("makeLuaText", function(tag:String, text:String, width:Int, x:Float, y:Float)
 		{
+			if (tag == null) return null;
 			tag = tag.replace('.', '');
 			LuaUtils.resetTextTag(tag);
 			var leText:FlxText = new FlxText(x, y, width, text == null ? '' : text, 16);
@@ -16,6 +17,7 @@ class TextFunctions
 			leText.allowStop = true;
 			leText.borderSize = 2;
 			game.modchartTexts.set(tag, leText);
+			return tag;
 		});
 
 		funk.set("setTextString", function(tag:String, text:String)
@@ -183,15 +185,32 @@ class TextFunctions
 
 		funk.set("addLuaText", function(tag:String)
 		{
-			if (game.modchartTexts.exists(tag))
+			if (tag == null || !game.modchartTexts.exists(tag))
 			{
-				var shit:FlxText = game.modchartTexts.get(tag);
-				LuaUtils.getTargetInstance().add(shit);
+				return;
 			}
+			var shit:FlxText = game.modchartTexts.get(tag);
+			if (shit == null)
+				return;
+			var pendingPos:Null<Int> = null;
+			if (game.pendingObjectOrders.exists(shit))
+			{
+				pendingPos = game.pendingObjectOrders.get(shit);
+				game.pendingObjectOrders.remove(shit);
+			}
+			if (pendingPos != null && !game.isDead)
+			{
+				var insertPos:Int = pendingPos;
+				if (insertPos < 0) insertPos = 0;
+				if (insertPos > game.members.length) insertPos = game.members.length;
+				game.insert(insertPos, shit);
+			}
+			else
+				LuaUtils.getTargetInstance().add(shit);
 		});
 		funk.set("removeLuaText", function(tag:String, destroy:Bool = true)
 		{
-			if (!game.modchartTexts.exists(tag))
+			if (tag == null || !game.modchartTexts.exists(tag))
 			{
 				return;
 			}

@@ -32,6 +32,82 @@ class ShaderFunctions
 			return false;
 		});
 
+		funk.addLocalCallback("createRuntimeShader", function(tag:String, ?shaderName:String = null)
+		{
+			if (!ClientPrefs.data.shaders)
+				return null;
+
+			#if (!flash && MODS_ALLOWED && sys)
+			var name:String = (shaderName != null && shaderName.length > 0) ? shaderName : tag;
+			if (name == null || name.length < 1)
+				return null;
+			if (tag == null || tag.length < 1)
+				tag = name;
+			if (!funk.runtimeShaders.exists(name) && !funk.initLuaShader(name))
+			{
+				if (PlayState.instance != null)
+					PlayState.instance.initLuaShader(name);
+			}
+			var arr:Array<String> = null;
+			if (funk.runtimeShaders.exists(name))
+				arr = funk.runtimeShaders.get(name);
+			else if (PlayState.instance != null && PlayState.instance.runtimeShaders.exists(name))
+				arr = PlayState.instance.runtimeShaders.get(name);
+			if (arr == null)
+			{
+				FunkinLua.luaTrace('createRuntimeShader: Shader $name is missing!', false, false, FlxColor.RED);
+				return null;
+			}
+			var shader:FlxRuntimeShader = new FlxRuntimeShader(arr[0], arr[1]);
+			if (PlayState.instance != null)
+			{
+				PlayState.instance.luaRuntimeShaders.set(tag, shader);
+				PlayState.instance.variables.set(tag, shader);
+			}
+			return tag;
+			#else
+			FunkinLua.luaTrace("createRuntimeShader: Platform unsupported for Runtime Shaders!", false, false, FlxColor.RED);
+			return null;
+			#end
+		});
+
+		funk.addLocalCallback("addShader", function(tag:String)
+		{
+			if (!ClientPrefs.data.shaders || tag == null || tag.length < 1)
+				return false;
+
+			#if (!flash && MODS_ALLOWED && sys)
+			var shader:FlxRuntimeShader = getShader(tag);
+			if (shader == null)
+			{
+				FunkinLua.luaTrace('addShader: Shader $tag is missing!', false, false, FlxColor.RED);
+				return false;
+			}
+			if (PlayState.instance == null || PlayState.instance.camGame == null)
+				return false;
+			PlayState.instance.addShader(shader, tag);
+			return true;
+			#else
+			FunkinLua.luaTrace("addShader: Platform unsupported for Runtime Shaders!", false, false, FlxColor.RED);
+			return false;
+			#end
+		});
+
+		funk.addLocalCallback("removeShader", function(tag:String)
+		{
+			if (PlayState.instance == null || tag == null || tag.length < 1)
+				return false;
+
+			#if (!flash && MODS_ALLOWED && sys)
+			if (PlayState.instance.luaShaderFilters.exists(tag))
+			{
+				PlayState.instance.removeShader(tag);
+				return true;
+			}
+			#end
+			return false;
+		});
+
 		funk.addLocalCallback("addShaderToCam", function(cam:String, shader:String, ?index:String)
 		{
 			if (!ClientPrefs.data.shaders)
@@ -544,17 +620,44 @@ class ShaderFunctions
 	}
 
 	#if (!flash && sys)
-	public static function getShader(obj:String):FlxRuntimeShader
+	public static function getSingleRuntimeShader():FlxRuntimeShader
 	{
-		if (obj == null || obj.length < 1)
+		if (PlayState.instance == null || PlayState.instance.luaRuntimeShaders == null)
 			return null;
+		var found:FlxRuntimeShader = null;
+		var count:Int = 0;
+		for (value in PlayState.instance.luaRuntimeShaders)
+		{
+			if (Std.isOfType(value, FlxRuntimeShader))
+			{
+				found = cast value;
+				count++;
+			}
+		}
+		return count == 1 ? found : null;
+	}
 
-		if (storedFilters.exists(obj))
+	public static function resolveRuntimeShader(obj:String):FlxRuntimeShader
+	{
+		if (obj != null && obj.length > 0 && PlayState.instance != null && PlayState.instance.luaRuntimeShaders != null)
+		{
+			if (PlayState.instance.luaRuntimeShaders.exists(obj))
+			{
+				var found:Dynamic = PlayState.instance.luaRuntimeShaders.get(obj);
+				if (Std.isOfType(found, FlxRuntimeShader))
+					return cast found;
+			}
+		}
+
+		if (obj != null && obj.length > 0 && storedFilters.exists(obj))
 		{
 			var stored = storedFilters.get(obj);
 			if (stored != null && stored.shader != null && Std.isOfType(stored.shader, FlxRuntimeShader))
 				return cast stored.shader;
 		}
+
+		if (obj == null || obj.length < 1)
+			return getSingleRuntimeShader();
 
 		var split:Array<String> = obj.split('.');
 		var target:Dynamic = null;
@@ -568,10 +671,7 @@ class ShaderFunctions
 			target = LuaUtils.getObjectDirectly(split[0]);
 
 		if (target == null)
-		{
-			FunkinLua.luaTrace('Error on getting shader: Object $obj not found', false, false, FlxColor.RED);
-			return null;
-		}
+			return getSingleRuntimeShader();
 
 		if (Std.isOfType(target, FlxRuntimeShader))
 			return cast target;
@@ -612,6 +712,18 @@ class ShaderFunctions
 		}
 		if (targetShader != null && Std.isOfType(targetShader, FlxRuntimeShader))
 			return cast targetShader;
+		return getSingleRuntimeShader();
+	}
+
+	public static function getShader(obj:String):FlxRuntimeShader
+	{
+		var resolved:FlxRuntimeShader = resolveRuntimeShader(obj);
+		if (resolved != null)
+			return resolved;
+		if (obj == null || obj.length < 1)
+			return null;
+
+		FunkinLua.luaTrace('Error on getting shader: Object $obj not found', false, false, FlxColor.RED);
 		return null;
 	}
 
