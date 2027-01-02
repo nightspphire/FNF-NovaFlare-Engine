@@ -13,11 +13,9 @@ import openfl.media.Sound;
 
 import flixel.graphics.frames.FlxFrame.FlxFrameAngle;
 import flixel.graphics.frames.FlxFramesCollection;
-import flixel.graphics.frames.FlxFramesCollection.FlxFrameCollectionType;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.graphics.FlxGraphic;
 import flixel.math.FlxRect;
-import flixel.math.FlxPoint;
 import flixel.graphics.frames.FlxFrame;
 
 //import general.backend.Cache; 用于拆分path代码功能过于冗杂的问题
@@ -336,11 +334,6 @@ class Paths
 				? resolveCaseInsensitiveModFile(customFile) : modFolders(customFile) #else modFolders(customFile) #end;
 			if (modded != null && FileSystem.exists(modded))
 				return modded;
-			#if sys
-			var foundModFile:String = findModFile(customFile);
-			if (foundModFile != null)
-				return foundModFile;
-			#end
 		}
 		#end
 
@@ -731,21 +724,6 @@ class Paths
 		if (bitmap != null)
 			return cacheBitmap(file, bitmap, allowGPU);
 
-		#if MODS_ALLOWED
-		if (bitmap == null)
-		{
-			for (ext in ['png', 'jpg', 'jpeg', 'webp'])
-			{
-				var foundFile:String = findModFile('images/$key.$ext');
-				if (foundFile == null)
-					continue;
-				final foundBitmap:BitmapData = BitmapData.fromFile(foundFile, disposeOnUpload);
-				if (foundBitmap != null)
-					return cacheBitmap(foundFile, foundBitmap, allowGPU);
-			}
-		}
-		#end
-
 		var stack = haxe.CallStack.callStack();
 		var fucker = (stack.length > 1) ? stack[1] : null;
 		trace('oh no its returning null NOOOO ($file) -> $fucker');
@@ -979,8 +957,6 @@ class Paths
 
 			if (FileSystem.exists(mods('$key')))
 				return true;
-			if (findModFile(key) != null)
-				return true;
 			if (FileSystem.exists('assets/shared/' + key))
 				return true;
 		}
@@ -993,73 +969,30 @@ class Paths
 		return false;
 	}
 
-	static function stripBom(content:String):String
-	{
-		if (content != null && content.length > 0 && content.charCodeAt(0) == 0xFEFF)
-			return content.substr(1);
-		return content;
-	}
-
-	static function findModFile(relPath:String):Null<String>
-	{
-		#if MODS_ALLOWED
-		if (relPath == null)
-			return null;
-		if (Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0)
-		{
-			var current:String = mods(Mods.currentModDirectory + '/' + relPath);
-			if (FileSystem.exists(current) && !FileSystem.isDirectory(current))
-				return trackedPath(current);
-		}
-		for (mod in Mods.getGlobalMods())
-		{
-			var global:String = mods(mod + '/' + relPath);
-			if (FileSystem.exists(global) && !FileSystem.isDirectory(global))
-				return trackedPath(global);
-		}
-		try
-		{
-			for (mod in Mods.parseList().enabled)
-			{
-				if (mod == Mods.currentModDirectory || Mods.getGlobalMods().contains(mod))
-					continue;
-				var candidate:String = mods(mod + '/' + relPath);
-				if (FileSystem.exists(candidate) && !FileSystem.isDirectory(candidate))
-					return trackedPath(candidate);
-			}
-		}
-		catch (e:Dynamic) {}
-		var rootFile:String = mods(relPath);
-		if (FileSystem.exists(rootFile) && !FileSystem.isDirectory(rootFile))
-			return trackedPath(rootFile);
-		#end
-		return null;
-	}
-
 	static function readAtlasText(key:String, extension:String, ?library:String):Null<String>
 	{
 		#if MODS_ALLOWED
 		var modFile:String = modFolders('images/$key.$extension');
 		if (modFile != null && FileSystem.exists(modFile))
-			return stripBom(File.getContent(modFile));
-		var foundFile:String = findModFile('images/$key.$extension');
-		if (foundFile != null)
-			return stripBom(File.getContent(foundFile));
+			return File.getContent(modFile);
 		#end
 		var assetPath:String = getPath('images/$key.$extension', TEXT, library, false);
 		if (Assets.exists(assetPath, TEXT))
-			return stripBom(Assets.getText(assetPath));
+			return Assets.getText(assetPath);
 		#if MODS_ALLOWED
 		if (FileSystem.exists(assetPath))
-			return stripBom(File.getContent(assetPath));
+			return File.getContent(assetPath);
 		#end
 		return null;
 	}
 
 	static function normalizeSparrowXml(xmlContent:String):String
 	{
-		xmlContent = stripBom(xmlContent);
 		if (xmlContent == null || xmlContent.indexOf('<SubTexture') < 0)
+			return xmlContent;
+		if (xmlContent.indexOf(' w="') < 0 && xmlContent.indexOf(' h="') < 0
+			&& xmlContent.indexOf(' frameW="') < 0 && xmlContent.indexOf(' frameH="') < 0
+			&& xmlContent.indexOf(' frameX="') < 0)
 			return xmlContent;
 		try
 		{
@@ -1070,8 +1003,6 @@ class Paths
 			{
 				for (node in root.elements())
 				{
-					if (node.nodeName != 'SubTexture')
-						continue;
 					if (!node.exists('width') && node.exists('w'))
 					{
 						node.set('width', node.get('w'));
@@ -1082,57 +1013,35 @@ class Paths
 						node.set('height', node.get('h'));
 						changed = true;
 					}
-					if (!node.exists('x'))
+					if (!node.exists('frameWidth'))
 					{
-						node.set('x', '0');
+						var frameWidth:String = node.exists('frameW') ? node.get('frameW')
+							: (node.exists('width') ? node.get('width') : null);
+						if (frameWidth != null)
+						{
+							node.set('frameWidth', frameWidth);
+							changed = true;
+						}
+					}
+					if (!node.exists('frameHeight'))
+					{
+						var frameHeight:String = node.exists('frameH') ? node.get('frameH')
+							: (node.exists('height') ? node.get('height') : null);
+						if (frameHeight != null)
+						{
+							node.set('frameHeight', frameHeight);
+							changed = true;
+						}
+					}
+					if ((node.exists('frameX') || node.exists('frameY')) && !node.exists('frameX'))
+					{
+						node.set('frameX', '0');
 						changed = true;
 					}
-					if (!node.exists('y'))
+					if ((node.exists('frameX') || node.exists('frameY')) && !node.exists('frameY'))
 					{
-						node.set('y', '0');
+						node.set('frameY', '0');
 						changed = true;
-					}
-					final hasWidth:Bool = node.exists('width') || node.exists('w');
-					final hasHeight:Bool = node.exists('height') || node.exists('h');
-					if (!hasWidth || !hasHeight)
-						continue;
-					var width:String = node.exists('width') ? node.get('width') : node.get('w');
-					var height:String = node.exists('height') ? node.get('height') : node.get('h');
-					final hasFrameAttrs:Bool = node.exists('frameX') || node.exists('frameY') || node.exists('frameW') || node.exists('frameH');
-					if (hasFrameAttrs)
-					{
-						if (!node.exists('frameX'))
-						{
-							node.set('frameX', '0');
-							changed = true;
-						}
-						if (!node.exists('frameY'))
-						{
-							node.set('frameY', '0');
-							changed = true;
-						}
-						if (!node.exists('frameWidth'))
-						{
-							node.set('frameWidth', node.exists('frameW') ? node.get('frameW') : width);
-							changed = true;
-						}
-						if (!node.exists('frameHeight'))
-						{
-							node.set('frameHeight', node.exists('frameH') ? node.get('frameH') : height);
-							changed = true;
-						}
-					}
-					for (attr in ['x', 'y', 'width', 'height', 'frameX', 'frameY', 'frameWidth', 'frameHeight'])
-					{
-						if (!node.exists(attr))
-							continue;
-						var value:String = node.get(attr);
-						var parsed = value == null ? null : Std.parseInt(value.trim());
-						if (parsed == null)
-						{
-							node.set(attr, '0');
-							changed = true;
-						}
 					}
 				}
 			}
@@ -1142,45 +1051,6 @@ class Paths
 		{
 			return xmlContent;
 		}
-	}
-
-	static function clearEmptyAtlasFrames(graphic:FlxGraphic):Void
-	{
-		if (graphic == null || graphic.isDestroyed)
-			return;
-		try
-		{
-			final atlases = graphic.getFramesCollections(FlxFrameCollectionType.ATLAS);
-			if (atlases == null)
-				return;
-			var i:Int = 0;
-			while (i < atlases.length)
-			{
-				final atlas:Dynamic = cast atlases[i];
-				if (atlas != null && (atlas.frames == null || atlas.frames.length == 0))
-					graphic.removeFrameCollection(atlas);
-				else
-					i++;
-			}
-		}
-		catch (e:Dynamic) {}
-	}
-
-	static function fallbackImageFrames(imageLoaded:FlxGraphic):FlxAtlasFrames
-	{
-		if (imageLoaded == null || imageLoaded.isDestroyed)
-			return new FlxAtlasFrames(null);
-		clearEmptyAtlasFrames(imageLoaded);
-		final frames = new FlxAtlasFrames(imageLoaded);
-		try
-		{
-			final width:Float = imageLoaded.width;
-			final height:Float = imageLoaded.height;
-			if (width > 0 && height > 0)
-				frames.addAtlasFrame(FlxRect.get(0, 0, width, height), FlxPoint.get(width, height), FlxPoint.get(0, 0));
-		}
-		catch (e:Dynamic) {}
-		return frames;
 	}
 
 	static public function getAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
@@ -1193,19 +1063,16 @@ class Paths
 		if (imageLoaded == null)
 			return new FlxAtlasFrames(null);
 
-		clearEmptyAtlasFrames(imageLoaded);
 		var xmlContent:String = readAtlasText(key, 'xml', library);
 		if (xmlContent != null)
 		{
 			try
 			{
-				clearEmptyAtlasFrames(imageLoaded);
 				return FlxAtlasFrames.fromSparrow(imageLoaded, normalizeSparrowXml(xmlContent));
 			}
 			catch (e:Dynamic)
 			{
 				trace('Failed to load sparrow atlas "$key": $e');
-				clearEmptyAtlasFrames(imageLoaded);
 			}
 		}
 		var jsonContent:String = readAtlasText(key, 'json', library);
@@ -1213,19 +1080,14 @@ class Paths
 		{
 			try
 			{
-				clearEmptyAtlasFrames(imageLoaded);
 				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, jsonContent);
 			}
 			catch (e:Dynamic)
 			{
 				trace('Failed to load texture packer atlas "$key": $e');
-				clearEmptyAtlasFrames(imageLoaded);
 			}
 		}
-		var packerFrames:FlxAtlasFrames = getPackerAtlas(key, library, allowGPU);
-		if (packerFrames != null && packerFrames.numFrames > 0)
-			return packerFrames;
-		return fallbackImageFrames(imageLoaded);
+		return getPackerAtlas(key, library);
 	}
 
 	static public function getMultiAtlas(keys:Array<String>, ?parentFolder:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
@@ -1251,40 +1113,16 @@ class Paths
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
 		if (imageLoaded == null)
 			return new FlxAtlasFrames(null);
-		clearEmptyAtlasFrames(imageLoaded);
 		#if sys
 		var directImage:String = resolveDirectFile(key, DIRECT_IMAGE_EXTENSIONS);
 		if (directImage != null)
 		{
 			var xmlFile:String = getDirectAtlasFile(key, '.xml');
 			if (xmlFile != null)
-			{
-				try
-				{
-					clearEmptyAtlasFrames(imageLoaded);
-					return FlxAtlasFrames.fromSparrow(imageLoaded, normalizeSparrowXml(File.getContent(xmlFile)));
-				}
-				catch (e:Dynamic)
-				{
-					trace('Failed to load direct sparrow atlas "$key": $e');
-					clearEmptyAtlasFrames(imageLoaded);
-				}
-			}
+				return FlxAtlasFrames.fromSparrow(imageLoaded, normalizeSparrowXml(File.getContent(xmlFile)));
 			var jsonFile:String = getDirectAtlasFile(key, '.json');
 			if (jsonFile != null)
-			{
-				try
-				{
-					clearEmptyAtlasFrames(imageLoaded);
-					return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, File.getContent(jsonFile));
-				}
-				catch (e:Dynamic)
-				{
-					trace('Failed to load direct texture packer atlas "$key": $e');
-					clearEmptyAtlasFrames(imageLoaded);
-				}
-			}
-			return fallbackImageFrames(imageLoaded);
+				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, File.getContent(jsonFile));
 		}
 		#end
 		var xmlContent:String = readAtlasText(key, 'xml', library);
@@ -1292,13 +1130,11 @@ class Paths
 		{
 			try
 			{
-				clearEmptyAtlasFrames(imageLoaded);
 				return FlxAtlasFrames.fromSparrow(imageLoaded, normalizeSparrowXml(xmlContent));
 			}
 			catch (e:Dynamic)
 			{
 				trace('Failed to load sparrow atlas "$key": $e');
-				clearEmptyAtlasFrames(imageLoaded);
 			}
 		}
 		var jsonContent:String = readAtlasText(key, 'json', library);
@@ -1306,13 +1142,11 @@ class Paths
 		{
 			try
 			{
-				clearEmptyAtlasFrames(imageLoaded);
 				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, jsonContent);
 			}
 			catch (e:Dynamic)
 			{
 				trace('Failed to load texture packer atlas "$key": $e');
-				clearEmptyAtlasFrames(imageLoaded);
 			}
 		}
 		if (xmlContent == null && jsonContent == null)
@@ -1322,16 +1156,12 @@ class Paths
 			{
 				try
 				{
-					clearEmptyAtlasFrames(imageLoaded);
 					return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, txtContent);
 				}
-				catch (e:Dynamic)
-				{
-					clearEmptyAtlasFrames(imageLoaded);
-				}
+				catch (e:Dynamic) {}
 			}
 		}
-		return fallbackImageFrames(imageLoaded);
+		return new FlxAtlasFrames(imageLoaded);
 	}
 
 	static public function getPackerAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
@@ -1339,62 +1169,32 @@ class Paths
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
 		if (imageLoaded == null)
 			return new FlxAtlasFrames(null);
-		clearEmptyAtlasFrames(imageLoaded);
 		#if sys
 		if (resolveDirectFile(key, DIRECT_IMAGE_EXTENSIONS) != null)
 		{
 			var txtFile:String = getDirectAtlasFile(key, '.txt');
 			if (txtFile != null)
-			{
-				try
-				{
-					clearEmptyAtlasFrames(imageLoaded);
-					return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, File.getContent(txtFile));
-				}
-				catch (e:Dynamic)
-				{
-					clearEmptyAtlasFrames(imageLoaded);
-				}
-			}
-			return fallbackImageFrames(imageLoaded);
+				return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, File.getContent(txtFile));
 		}
 		#end
-		var txtContent:String = null;
+		try
+		{
 		#if MODS_ALLOWED
+		var txtExists:Bool = false;
+
 		var txt:String = modsTxt(key);
 		if (FileSystem.exists(txt))
-			txtContent = File.getContent(txt);
-		if (txtContent == null)
-		{
-			var foundFile:String = findModFile('images/$key.txt');
-			if (foundFile != null)
-				txtContent = File.getContent(foundFile);
-		}
+			txtExists = true;
+
+		return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, (txtExists ? File.getContent(txt) : getPath('images/$key.txt', library)));
+		#else
+		return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, getPath('images/$key.txt', library));
 		#end
-		if (txtContent == null)
-		{
-			var txtPath:String = getPath('images/$key.txt', TEXT, library, false);
-			if (Assets.exists(txtPath, TEXT))
-				txtContent = Assets.getText(txtPath);
-			#if sys
-			else if (FileSystem.exists(txtPath))
-				txtContent = File.getContent(txtPath);
-			#end
 		}
-		if (txtContent != null)
+		catch (e:Dynamic)
 		{
-			try
-			{
-				clearEmptyAtlasFrames(imageLoaded);
-				return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, txtContent);
-			}
-			catch (e:Dynamic)
-			{
-				trace('Failed to load packer atlas "$key": $e');
-				clearEmptyAtlasFrames(imageLoaded);
-			}
+			return new FlxAtlasFrames(imageLoaded);
 		}
-		return fallbackImageFrames(imageLoaded);
 	}
 
 	inline static public function getAsepriteAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
@@ -1402,22 +1202,17 @@ class Paths
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
 		if (imageLoaded == null)
 			return new FlxAtlasFrames(null);
-		clearEmptyAtlasFrames(imageLoaded);
-		var jsonContent:String = readAtlasText(key, 'json', library);
-		if (jsonContent != null)
-		{
-			try
-			{
-				clearEmptyAtlasFrames(imageLoaded);
-				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, jsonContent);
-			}
-			catch (e:Dynamic)
-			{
-				trace('Failed to load aseprite atlas "$key": $e');
-				clearEmptyAtlasFrames(imageLoaded);
-			}
-		}
-		return fallbackImageFrames(imageLoaded);
+		#if MODS_ALLOWED
+		var jsonExists:Bool = false;
+
+		var json:String = modsImagesJson(key);
+		if (FileSystem.exists(json))
+			jsonExists = true;
+
+		return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, (jsonExists ? File.getContent(json) : getPath('images/$key.json', library)));
+		#else
+		return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, getPath('images/$key.json', library));
+		#end
 	}
 
 	inline static public function formatToSongPath(path:String)
