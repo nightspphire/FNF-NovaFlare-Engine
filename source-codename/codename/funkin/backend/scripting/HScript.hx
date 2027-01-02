@@ -233,7 +233,6 @@ class HScript extends Script {
 
 	private var guardedPlayStateAdd:Dynamic;
 	private var warnedInvalidPlayStateAdd:Bool = false;
-	private var injectedPlayStateProperties:Bool = false;
 
 	/** Avoid an unsafe native cast when legacy scripts pass non-FlxBasic values. */
 	public static function safeStateAdd(state:flixel.FlxState, value:Dynamic):Dynamic {
@@ -241,62 +240,21 @@ class HScript extends Script {
 		return state.add(cast value);
 	}
 
-	private function clearInjectedPlayStateProperties():Void {
-		if (!injectedPlayStateProperties || interp == null) return;
-		for (name in ["boyfriend", "bf", "dad"]) {
-			var current:Dynamic = interp.variables.get(name);
-			if (current != null && Std.isOfType(current, hscript.Property))
-				interp.variables.remove(name);
-		}
-		for (name in ["get_boyfriend", "set_boyfriend", "get_bf", "set_bf", "get_dad", "set_dad"])
-			interp.variables.remove(name);
-		injectedPlayStateProperties = false;
-	}
-
 	public override function setParent(parent:Dynamic) {
 		if (guardedPlayStateAdd != null && interp.variables.get("add") == guardedPlayStateAdd)
 			interp.variables.remove("add");
 		guardedPlayStateAdd = null;
-		clearInjectedPlayStateProperties();
 		interp.scriptObject = parent;
-		if (Std.isOfType(parent, codename.funkin.game.PlayState)) {
+		if (Std.isOfType(parent, codename.funkin.game.PlayState) && !interp.variables.exists("add")) {
 			var state:flixel.FlxState = cast parent;
-			if (!interp.variables.exists("add")) {
-				guardedPlayStateAdd = function(value:Dynamic):Dynamic {
-					if (value != null && !Std.isOfType(value, flixel.FlxBasic) && !warnedInvalidPlayStateAdd) {
-						warnedInvalidPlayStateAdd = true;
-						Logs.warn('Ignoring non-FlxBasic add() argument from $fileName');
-					}
-					return safeStateAdd(state, value);
-				};
-				interp.variables.set("add", guardedPlayStateAdd);
-			}
-
-			// Keep player/opponent character lookups live and routed through the
-			// PlayState getters so opponent mode swaps are always visible to scripts.
-			var playState:codename.funkin.game.PlayState = cast parent;
-			interp.variables.set("get_boyfriend", function():Dynamic { return playState.boyfriend; });
-			interp.variables.set("set_boyfriend", function(value:Dynamic):Dynamic {
-				if (value == null) playState.boyfriend = null;
-				else if (Std.isOfType(value, codename.funkin.game.Character)) playState.boyfriend = cast value;
-				return value;
-			});
-			interp.variables.set("get_bf", function():Dynamic { return playState.boyfriend; });
-			interp.variables.set("set_bf", function(value:Dynamic):Dynamic {
-				if (value == null) playState.boyfriend = null;
-				else if (Std.isOfType(value, codename.funkin.game.Character)) playState.boyfriend = cast value;
-				return value;
-			});
-			interp.variables.set("get_dad", function():Dynamic { return playState.dad; });
-			interp.variables.set("set_dad", function(value:Dynamic):Dynamic {
-				if (value == null) playState.dad = null;
-				else if (Std.isOfType(value, codename.funkin.game.Character)) playState.dad = cast value;
-				return value;
-			});
-			for (name in ["boyfriend", "bf", "dad"])
-				interp.variables.set(name, new hscript.Property(name, null, hscript.Expr.FieldPropertyAccess.ADynamic,
-					hscript.Expr.FieldPropertyAccess.ADynamic, false, false, interp));
-			injectedPlayStateProperties = true;
+			guardedPlayStateAdd = function(value:Dynamic):Dynamic {
+				if (value != null && !Std.isOfType(value, flixel.FlxBasic) && !warnedInvalidPlayStateAdd) {
+					warnedInvalidPlayStateAdd = true;
+					Logs.warn('Ignoring non-FlxBasic add() argument from $fileName');
+				}
+				return safeStateAdd(state, value);
+			};
+			interp.variables.set("add", guardedPlayStateAdd);
 		}
 		interp.invalidateCache();
 	}

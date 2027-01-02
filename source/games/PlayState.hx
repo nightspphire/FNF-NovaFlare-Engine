@@ -123,7 +123,7 @@ class PlayState extends MusicBeatState
 	];
 
 	// event variables
-	public var isCameraOnForcedPos:Bool = false;
+	private var isCameraOnForcedPos:Bool = false;
 
 	public var boyfriendMap:Map<String, Character> = new Map<String, Character>();
 	public var dadMap:Map<String, Character> = new Map<String, Character>();
@@ -338,7 +338,7 @@ class PlayState extends MusicBeatState
 	public var scoreTxt:FlxText;
 	public var judgementCounter_S:JudgementCounter; // add _S is make sure nobody make a new one broken this
 
-	public var timeTxt:FlxText;
+	var timeTxt:FlxText;
 	var formattedTimeSeconds:Int = -1;
 	var formattedTime:String;
 	var scoreTxtTween:FlxTween;
@@ -3718,13 +3718,6 @@ class PlayState extends MusicBeatState
 
 	public function triggerEvent(eventName:String, value1:String, value2:String, strumTime:Float)
 	{
-		if (value1 == null)
-			value1 = '';
-		if (value2 == null)
-			value2 = '';
-		if (eventName == null)
-			eventName = '';
-
 		var flValue1:Null<Float> = Std.parseFloat(value1);
 		var flValue2:Null<Float> = Std.parseFloat(value2);
 		if (Math.isNaN(flValue1))

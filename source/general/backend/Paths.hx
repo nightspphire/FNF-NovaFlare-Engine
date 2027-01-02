@@ -969,122 +969,36 @@ class Paths
 		return false;
 	}
 
-	static function readAtlasText(key:String, extension:String, ?library:String):Null<String>
-	{
-		#if MODS_ALLOWED
-		var modFile:String = modFolders('images/$key.$extension');
-		if (modFile != null && FileSystem.exists(modFile))
-			return File.getContent(modFile);
-		#end
-		var assetPath:String = getPath('images/$key.$extension', TEXT, library, false);
-		if (Assets.exists(assetPath, TEXT))
-			return Assets.getText(assetPath);
-		#if MODS_ALLOWED
-		if (FileSystem.exists(assetPath))
-			return File.getContent(assetPath);
-		#end
-		return null;
-	}
-
-	static function normalizeSparrowXml(xmlContent:String):String
-	{
-		if (xmlContent == null || xmlContent.indexOf('<SubTexture') < 0)
-			return xmlContent;
-		if (xmlContent.indexOf(' w="') < 0 && xmlContent.indexOf(' h="') < 0
-			&& xmlContent.indexOf(' frameW="') < 0 && xmlContent.indexOf(' frameH="') < 0
-			&& xmlContent.indexOf(' frameX="') < 0)
-			return xmlContent;
-		try
-		{
-			var xml = Xml.parse(xmlContent);
-			var changed:Bool = false;
-			var root = xml.firstElement();
-			if (root != null)
-			{
-				for (node in root.elements())
-				{
-					if (!node.exists('width') && node.exists('w'))
-					{
-						node.set('width', node.get('w'));
-						changed = true;
-					}
-					if (!node.exists('height') && node.exists('h'))
-					{
-						node.set('height', node.get('h'));
-						changed = true;
-					}
-					if (!node.exists('frameWidth'))
-					{
-						var frameWidth:String = node.exists('frameW') ? node.get('frameW')
-							: (node.exists('width') ? node.get('width') : null);
-						if (frameWidth != null)
-						{
-							node.set('frameWidth', frameWidth);
-							changed = true;
-						}
-					}
-					if (!node.exists('frameHeight'))
-					{
-						var frameHeight:String = node.exists('frameH') ? node.get('frameH')
-							: (node.exists('height') ? node.get('height') : null);
-						if (frameHeight != null)
-						{
-							node.set('frameHeight', frameHeight);
-							changed = true;
-						}
-					}
-					if ((node.exists('frameX') || node.exists('frameY')) && !node.exists('frameX'))
-					{
-						node.set('frameX', '0');
-						changed = true;
-					}
-					if ((node.exists('frameX') || node.exists('frameY')) && !node.exists('frameY'))
-					{
-						node.set('frameY', '0');
-						changed = true;
-					}
-				}
-			}
-			return changed ? xml.toString() : xmlContent;
-		}
-		catch (e:Dynamic)
-		{
-			return xmlContent;
-		}
-	}
-
 	static public function getAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		#if sys
 		if (resolveDirectFile(key, DIRECT_IMAGE_EXTENSIONS) != null)
 			return getSparrowAtlas(key, library, allowGPU);
 		#end
+		var useMod = false;
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
 		if (imageLoaded == null)
 			return new FlxAtlasFrames(null);
 
-		var xmlContent:String = readAtlasText(key, 'xml', library);
-		if (xmlContent != null)
+		var myXml:Dynamic = getPath('images/$key.xml', TEXT, library, true);
+		if (Assets.exists(myXml) #if MODS_ALLOWED || (FileSystem.exists(myXml) && (useMod = true)) #end)
 		{
-			try
-			{
-				return FlxAtlasFrames.fromSparrow(imageLoaded, normalizeSparrowXml(xmlContent));
-			}
-			catch (e:Dynamic)
-			{
-				trace('Failed to load sparrow atlas "$key": $e');
-			}
+			#if MODS_ALLOWED
+			return FlxAtlasFrames.fromSparrow(imageLoaded, (useMod ? File.getContent(myXml) : myXml));
+			#else
+			return FlxAtlasFrames.fromSparrow(imageLoaded, myXml);
+			#end
 		}
-		var jsonContent:String = readAtlasText(key, 'json', library);
-		if (jsonContent != null)
+		else
 		{
-			try
+			var myJson:Dynamic = getPath('images/$key.json', TEXT, library, true);
+			if (Assets.exists(myJson) #if MODS_ALLOWED || (FileSystem.exists(myJson) && (useMod = true)) #end)
 			{
-				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, jsonContent);
-			}
-			catch (e:Dynamic)
-			{
-				trace('Failed to load texture packer atlas "$key": $e');
+				#if MODS_ALLOWED
+				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, (useMod ? File.getContent(myJson) : myJson));
+				#else
+				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, myJson);
+				#end
 			}
 		}
 		return getPackerAtlas(key, library);
@@ -1119,49 +1033,30 @@ class Paths
 		{
 			var xmlFile:String = getDirectAtlasFile(key, '.xml');
 			if (xmlFile != null)
-				return FlxAtlasFrames.fromSparrow(imageLoaded, normalizeSparrowXml(File.getContent(xmlFile)));
+				return FlxAtlasFrames.fromSparrow(imageLoaded, File.getContent(xmlFile));
 			var jsonFile:String = getDirectAtlasFile(key, '.json');
 			if (jsonFile != null)
 				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, File.getContent(jsonFile));
 		}
 		#end
-		var xmlContent:String = readAtlasText(key, 'xml', library);
-		if (xmlContent != null)
+		try
 		{
-			try
-			{
-				return FlxAtlasFrames.fromSparrow(imageLoaded, normalizeSparrowXml(xmlContent));
-			}
-			catch (e:Dynamic)
-			{
-				trace('Failed to load sparrow atlas "$key": $e');
-			}
+		#if MODS_ALLOWED
+		var xmlExists:Bool = false;
+
+		var xml:String = modsXml(key);
+		if (FileSystem.exists(xml))
+			xmlExists = true;
+
+		return FlxAtlasFrames.fromSparrow(imageLoaded, (xmlExists ? File.getContent(xml) : getPath('images/$key.xml', library)));
+		#else
+		return FlxAtlasFrames.fromSparrow(imageLoaded, getPath('images/$key.xml', library));
+		#end
 		}
-		var jsonContent:String = readAtlasText(key, 'json', library);
-		if (jsonContent != null)
+		catch (e:Dynamic)
 		{
-			try
-			{
-				return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, jsonContent);
-			}
-			catch (e:Dynamic)
-			{
-				trace('Failed to load texture packer atlas "$key": $e');
-			}
+			return new FlxAtlasFrames(imageLoaded);
 		}
-		if (xmlContent == null && jsonContent == null)
-		{
-			var txtContent:String = readAtlasText(key, 'txt', library);
-			if (txtContent != null)
-			{
-				try
-				{
-					return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, txtContent);
-				}
-				catch (e:Dynamic) {}
-			}
-		}
-		return new FlxAtlasFrames(imageLoaded);
 	}
 
 	static public function getPackerAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
