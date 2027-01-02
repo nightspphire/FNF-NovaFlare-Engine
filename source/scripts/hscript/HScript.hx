@@ -436,6 +436,13 @@ class HScript implements ISharedScript {
 		{
 			if (shader == null || !Std.isOfType(shader, openfl.display.Shader))
 				return;
+			#if (!flash && sys)
+			if (camera == null && PlayState.instance != null && Std.isOfType(shader, flixel.addons.display.FlxRuntimeShader))
+			{
+				PlayState.instance.addShader(shader);
+				return;
+			}
+			#end
 			var targetCamera:FlxCamera = camera != null && Std.isOfType(camera, FlxCamera) ? cast camera : null;
 			general.backend.CrossUtil.addShader(cast shader, targetCamera);
 		});

@@ -563,9 +563,15 @@ class FunkinLua
 
 			if (Std.isOfType(sprObj, FlxSprite) && image != null && image.length > 0)
 			{
-				var graphic = Paths.image(image, null, null, disposeOnUpload);
+				var graphic = Paths.image(image, null, true, false);
+				if (graphic == null)
+					graphic = Paths.image(image, null, null, disposeOnUpload);
 				if (graphic != null)
+				{
+					graphic.persist = true;
+					graphic.destroyOnNoUse = false;
 					(cast sprObj : FlxSprite).loadGraphic(graphic, animated, gridX, gridY);
+				}
 			}
 		});
 		set("loadFrames", function(variable:String, image:String, spriteType:String = "sparrow")
@@ -1319,9 +1325,9 @@ class FunkinLua
 				{
 					if (ClientPrefs.data.moreLuaErrors)
 					{
-						var graphic = Paths.image(image, null, null, disposeOnUpload);
+						var graphic = Paths.image(image, null, true, false);
 						if (graphic == null)
-							graphic = Paths.image(image, null, true, false);
+							graphic = Paths.image(image, null, null, disposeOnUpload);
 						if (graphic == null)
 						{
 							reportRuntimeErrorOnce('makeLuaSprite:missing:$image',
@@ -1329,15 +1335,21 @@ class FunkinLua
 							leSprite.destroy();
 							return tag;
 						}
+						graphic.persist = true;
+						graphic.destroyOnNoUse = false;
 						leSprite.loadGraphic(graphic);
 					}
 					else
 					{
-						var graphic = Paths.image(image, null, null, disposeOnUpload);
+						var graphic = Paths.image(image, null, true, false);
 						if (graphic == null)
-							graphic = Paths.image(image, null, true, false);
+							graphic = Paths.image(image, null, null, disposeOnUpload);
 						if (graphic != null)
+						{
+							graphic.persist = true;
+							graphic.destroyOnNoUse = false;
 							leSprite.loadGraphic(graphic);
+						}
 					}
 				}
 				leSprite.imageName = image;
@@ -1358,7 +1370,7 @@ class FunkinLua
 
 				if (ClientPrefs.data.moreLuaErrors)
 				{
-					if (image == null || image.length == 0 || Paths.image(image) == null)
+					if (image == null || image.length == 0 || Paths.image(image, null, true, false) == null)
 					{
 						reportRuntimeErrorOnce('makeAnimatedLuaSprite:missing:$image',
 							'makeAnimatedLuaSprite("$tag"): image "$image" could not be loaded.');
@@ -1380,10 +1392,20 @@ class FunkinLua
 
 					if (leSprite.frames == null || leSprite.numFrames <= 0)
 					{
-						reportRuntimeErrorOnce('makeAnimatedLuaSprite:frames:$image',
-							'makeAnimatedLuaSprite("$tag"): atlas "$image" contains no usable frames.');
-						leSprite.destroy();
-						return tag;
+						var fallbackGraphic = Paths.image(image, null, true, false);
+						if (fallbackGraphic != null)
+						{
+							fallbackGraphic.persist = true;
+							fallbackGraphic.destroyOnNoUse = false;
+							leSprite.loadGraphic(fallbackGraphic);
+						}
+						else
+						{
+							reportRuntimeErrorOnce('makeAnimatedLuaSprite:frames:$image',
+								'makeAnimatedLuaSprite("$tag"): atlas "$image" contains no usable frames.');
+							leSprite.destroy();
+							return tag;
+						}
 					}
 				}
 				else
@@ -1404,6 +1426,11 @@ class FunkinLua
 						if (fallbackGraphic != null)
 							leSprite.loadGraphic(fallbackGraphic);
 					}
+				}
+				if (leSprite.graphic != null)
+				{
+					leSprite.graphic.persist = true;
+					leSprite.graphic.destroyOnNoUse = false;
 				}
 				leSprite.imageName = image;
 				game.modchartSprites.set(tag, leSprite);

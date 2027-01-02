@@ -62,7 +62,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function setFloat(name:String, value:Float):Void
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader float parameter "$name" not found.');
 			return;
@@ -80,7 +80,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function getFloat(name:String):Null<Float>
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader float parameter "$name" not found.');
 			return 0.0;
@@ -101,7 +101,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function setFloatArray(name:String, value:Array<Float>):Void
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader float[] parameter "$name" not found.');
 			return;
@@ -119,7 +119,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function getFloatArray(name:String):Null<Array<Float>>
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader float[] parameter "$name" not found.');
 			return null;
@@ -138,7 +138,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function setInt(name:String, value:Int):Void
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader int parameter "$name" not found.');
 			return;
@@ -156,7 +156,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function getInt(name:String):Null<Int>
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader int parameter "$name" not found.');
 			return 0;
@@ -177,7 +177,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function setIntArray(name:String, value:Array<Int>):Void
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader int[] parameter "$name" not found.');
 			return;
@@ -195,7 +195,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function getIntArray(name:String):Null<Array<Int>>
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader int[] parameter "$name" not found.');
 			return null;
@@ -214,7 +214,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function setBool(name:String, value:Bool):Void
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader bool parameter "$name" not found.');
 			return;
@@ -232,7 +232,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function getBool(name:String):Null<Bool>
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader bool parameter "$name" not found.');
 			return false;
@@ -253,7 +253,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function setBoolArray(name:String, value:Array<Bool>):Void
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader bool[] parameter "$name" not found.');
 			return;
@@ -271,7 +271,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function getBoolArray(name:String):Null<Array<Bool>>
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderParameter))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader bool[] parameter "$name" not found.');
 			return null;
@@ -290,7 +290,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function setSampler2D(name:String, value:BitmapData):Void
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderInput))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader sampler2D input "$name" not found.');
 			return;
@@ -309,7 +309,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	public function getSampler2D(name:String):Null<BitmapData>
 	{
 		var raw:Dynamic = Reflect.field(data, name);
-		if (raw == null || !Std.isOfType(raw, ShaderInput))
+		if (raw == null)
 		{
 			FlxG.log.warn('Shader sampler2D input "$name" not found.');
 			return null;
