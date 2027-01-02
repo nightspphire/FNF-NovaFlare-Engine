@@ -134,7 +134,9 @@ class HScript implements ISharedScript {
 			#if hscriptPos
 			catch (e:Error) {
 				try
-					general.backend.DiagnosticLog.logError('hscript.execute', e, 'file=' + filePath)
+				{
+					general.backend.DiagnosticLog.logError('hscript.execute', e, 'file=' + filePath);
+				}
 				catch (_:Dynamic) {}
 				Iris.error(Printer.errorToString(e, false), cast {fileName: e.origin, lineNumber: e.line});
 				active = false;
@@ -143,7 +145,9 @@ class HScript implements ISharedScript {
 		catch (e)
 			{
 				try
-					general.backend.DiagnosticLog.logError('hscript.execute', e, 'file=' + filePath)
+				{
+					general.backend.DiagnosticLog.logError('hscript.execute', e, 'file=' + filePath);
+				}
 				catch (_:Dynamic) {}
 				Iris.error(Std.string(e), cast this.interp.posInfos());
 				active = false;
@@ -188,7 +192,9 @@ class HScript implements ISharedScript {
 				#if hscriptPos
 				catch (e:Error) {
 					try
-						general.backend.DiagnosticLog.logError('hscript.call', e, 'function=' + name + '\nfile=' + filePath)
+					{
+						general.backend.DiagnosticLog.logError('hscript.call', e, 'function=' + name + '\nfile=' + filePath);
+					}
 					catch (_:Dynamic) {}
 					Iris.error(Printer.errorToString(e, false), cast {fileName: e.origin, lineNumber: e.line});
 					active = false;
@@ -197,7 +203,9 @@ class HScript implements ISharedScript {
 			catch (e)
 				{
 					try
-						general.backend.DiagnosticLog.logError('hscript.call', e, 'function=' + name + '\nfile=' + filePath)
+					{
+						general.backend.DiagnosticLog.logError('hscript.call', e, 'function=' + name + '\nfile=' + filePath);
+					}
 					catch (_:Dynamic) {}
 					Iris.error(Std.string(e), cast #if hscriptPos this.interp.posInfos() #else cast {fileName: this.origin, lineNumber: 0} #end);
 					active = false;
@@ -264,7 +272,9 @@ class HScript implements ISharedScript {
 			#if hscriptPos
 			catch (e:Error) {
 				try
-					general.backend.DiagnosticLog.logError('hscript.parse', e, 'file=' + filePath)
+				{
+					general.backend.DiagnosticLog.logError('hscript.parse', e, 'file=' + filePath);
+				}
 				catch (_:Dynamic) {}
 				Iris.error(Printer.errorToString(e, false), cast {fileName: e.origin, lineNumber: e.line});
 				active = false;
@@ -273,7 +283,9 @@ class HScript implements ISharedScript {
 		catch (e)
 			{
 				try
-					general.backend.DiagnosticLog.logError('hscript.parse', e, 'file=' + filePath)
+				{
+					general.backend.DiagnosticLog.logError('hscript.parse', e, 'file=' + filePath);
+				}
 				catch (_:Dynamic) {}
 				Iris.error(Std.string(e), cast {fileName: this.origin, lineNumber: 0});
 				active = false;

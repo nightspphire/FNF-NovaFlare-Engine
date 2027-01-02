@@ -266,7 +266,9 @@ class Lua_helper {
 			}
 		} catch (e:Dynamic) {
 			try
-				general.backend.DiagnosticLog.logError('lua.native_callback', e, 'callback=' + callbackName)
+			{
+				general.backend.DiagnosticLog.logError('lua.native_callback', e, 'callback=' + callbackName);
+			}
 			catch (_:Dynamic) {}
 			if (sendErrorsToLua) {
 				LuaL.error(L, 'CALLBACK ERROR! ${e.message != null ? e.message : e}');

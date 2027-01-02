@@ -29,7 +29,9 @@ class ErrorHandledShader extends FlxShader implements IErrorHandler
 		catch (error)
 		{
 			try
-				general.backend.DiagnosticLog.logError('shader', error, 'shader=' + this.shaderName)
+			{
+				general.backend.DiagnosticLog.logError('shader', error, 'shader=' + this.shaderName);
+			}
 			catch (_:Dynamic) {}
 			ErrorHandledShader.crashSave(this.shaderName, error, onError, vertexSource, fragmentSource);
 			return null;
@@ -134,7 +136,9 @@ class ErrorHandledRuntimeShader extends FlxRuntimeShader implements IErrorHandle
 		catch (error)
 		{
 			try
-				general.backend.DiagnosticLog.logError('shader', error, 'shader=' + this.shaderName)
+			{
+				general.backend.DiagnosticLog.logError('shader', error, 'shader=' + this.shaderName);
+			}
 			catch (_:Dynamic) {}
 			ErrorHandledShader.crashSave(this.shaderName, error, onError, vertexSource, fragmentSource);
 			return null;

@@ -125,7 +125,9 @@ class SUtil
 	public static function showPopUp(message:String, title:String):Void
 	{
 		try
-			general.backend.DiagnosticLog.logPopup(title, message)
+		{
+			general.backend.DiagnosticLog.logPopup(title, message);
+		}
 		catch (_:Dynamic) {}
 		#if android
 		// AndroidTools wraps even a null callback in a temporary HaxeObject.

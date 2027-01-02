@@ -108,7 +108,9 @@ class CrashHandler
 		var stackLabel:String = stackLabelArr.join('\r\n');
 
 		try
-			general.backend.DiagnosticLog.logError('uncaught', e.error, 'message=' + m + '\nstack=' + stackLabel)
+		{
+			general.backend.DiagnosticLog.logError('uncaught', e.error, 'message=' + m + '\nstack=' + stackLabel);
+		}
 		catch (_:Dynamic) {}
 
 		#if sys
@@ -351,7 +353,9 @@ class CrashHandler
 	private static function onError(message:Dynamic):Void
 	{
 		try
-			general.backend.DiagnosticLog.logError('critical', message)
+		{
+			general.backend.DiagnosticLog.logError('critical', message);
+		}
 		catch (_:Dynamic) {}
 		throw Std.string(message);
 	}

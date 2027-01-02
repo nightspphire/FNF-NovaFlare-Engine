@@ -24,17 +24,23 @@ class DiagnosticLog
 		initialized = true;
 		var commit:String = 'unknown';
 		try
-			commit = Std.string(states.mainMenuState.MainMenuState.novaFlareEngineCommit)
+		{
+			commit = Std.string(states.mainMenuState.MainMenuState.novaFlareEngineCommit);
+		}
 		catch (_:Dynamic) {}
 		var header = '===== NovaFlare diagnostic log =====\n'
 			+ 'build_commit=' + commit + '\n'
 			+ 'started=' + Date.now() + '\n';
 		#if sys
 		try
-			header += 'cwd=' + Sys.getCwd() + '\n'
+		{
+			header += 'cwd=' + Sys.getCwd() + '\n';
+		}
 		catch (_:Dynamic) {}
 		try
-			header += 'system=' + Sys.systemName() + '\n'
+		{
+			header += 'system=' + Sys.systemName() + '\n';
+		}
 		catch (_:Dynamic) {}
 		#end
 		append(header);
@@ -73,7 +79,9 @@ class DiagnosticLog
 			var nativeStack:String = '';
 			#if cpp
 			try
-				nativeStack = Std.string(haxe.NativeStackTrace.exceptionStack())
+			{
+				nativeStack = Std.string(haxe.NativeStackTrace.exceptionStack());
+			}
 			catch (_:Dynamic) {}
 			#end
 			if (nativeStack.length > 0 && nativeStack != 'null')
@@ -81,14 +89,18 @@ class DiagnosticLog
 
 			var exceptionStack:String = '';
 			try
-				exceptionStack = haxe.CallStack.toString(haxe.CallStack.exceptionStack(true))
+			{
+				exceptionStack = haxe.CallStack.toString(haxe.CallStack.exceptionStack(true));
+			}
 			catch (_:Dynamic) {}
 			if (exceptionStack.length > 0)
 				lines.push('[haxe_exception_stack]\n' + truncate(exceptionStack));
 
 			var callStack:String = '';
 			try
-				callStack = haxe.CallStack.toString(haxe.CallStack.callStack())
+			{
+				callStack = haxe.CallStack.toString(haxe.CallStack.callStack());
+			}
 			catch (_:Dynamic) {}
 			if (callStack.length > 0)
 				lines.push('[haxe_call_stack]\n' + truncate(callStack));
@@ -214,16 +226,24 @@ class DiagnosticLog
 		if (value == null)
 			return 'null';
 		try
+		{
 			return truncate(Std.string(value));
+		}
 		catch (e:Dynamic)
+		{
 			return '[unprintable: ' + truncate(Std.string(e)) + ']';
+		}
 	}
 
 	static function safeType(value:Dynamic):String
 	{
 		try
+		{
 			return Std.string(Type.typeof(value));
+		}
 		catch (_:Dynamic)
+		{
 			return 'unknown';
+		}
 	}
 }

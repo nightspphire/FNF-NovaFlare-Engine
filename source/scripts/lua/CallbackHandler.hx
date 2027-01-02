@@ -77,7 +77,9 @@ class CallbackHandler
 		{
 			var callbackScriptName:String = FunkinLua.currentCallbackScript != null ? FunkinLua.currentCallbackScript.scriptName : 'unknown';
 			try
-				general.backend.DiagnosticLog.logError('lua.callback', e, 'callback=' + fname + '\nscript=' + callbackScriptName)
+			{
+				general.backend.DiagnosticLog.logError('lua.callback', e, 'callback=' + fname + '\nscript=' + callbackScriptName);
+			}
 			catch (_:Dynamic) {}
 			FunkinLua.currentCallbackScript = previousCallbackScript;
 			// if(Lua_helper.sendErrorsToLua) {LuaL.error(l, 'CALLBACK ERROR! ${if(e.message != null) e.message else e}');return 0;}
