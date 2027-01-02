@@ -506,6 +506,10 @@ class HScriptBase
 			}
 			catch (e:Dynamic)
 			{
+				try
+					general.backend.DiagnosticLog.logError('hscript.addHaxeLibrary', e,
+						'script=' + (parentLua != null ? parentLua.scriptName : '') + '\nlibrary=' + libName)
+				catch (_:Dynamic) {}
 				FunkinLua.lastCalledScript = parent;
 				FunkinLua.luaTrace(parentLua.scriptName + ":" + resolveLuaContext(parentLua) + " - " + e, false, false, FlxColor.RED);
 			}
@@ -694,6 +698,10 @@ end
 			}
 			catch (e:Exception)
 			{
+				try
+					general.backend.DiagnosticLog.logError('hscript.function', e,
+						'script=' + (funk != null ? funk.scriptName : '') + '\nfunction=' + funcToRun)
+				catch (_:Dynamic) {}
 				FunkinLua.luaTrace(Std.string(e));
 				return null;
 			}
@@ -718,6 +726,10 @@ end
 			}
 			catch (e:Dynamic)
 			{
+				try
+					general.backend.DiagnosticLog.logError('hscript.addHaxeLibrary', e,
+						'script=' + (funk != null ? funk.scriptName : '') + '\nlibrary=' + libName)
+				catch (_:Dynamic) {}
 				FunkinLua.luaTrace(funk.scriptName + ":" + resolveLuaContext(funk) + " - " + e, false, false, FlxColor.RED);
 			}
 			#end
@@ -776,6 +788,10 @@ end
 		}
 		#end
 		var text = 'runHaxeCode Lua call ${call.label}$location - $message';
+		try
+			general.backend.DiagnosticLog.logError('hscript.runHaxeCode', error,
+				'script=' + (funk != null ? funk.scriptName : '') + '\n' + text)
+		catch (_:Dynamic) {}
 		Iris.error(text, null);
 		if (PlayState.instance != null && FunkinLua.lastCalledScript == funk && FunkinLua.getBool('luaDebugMode'))
 			PlayState.instance.addTextToDebug(text, FlxColor.RED, false);

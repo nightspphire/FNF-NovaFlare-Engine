@@ -243,6 +243,7 @@ class Lua_helper {
 		if (callbacks_function != null)
 			return callbacks_function(L, hxluajit.Lua.tostring(L, hxluajit.Lua.upvalueindex(1)));
 
+		var callbackName:String = null;
 		try {
 			final nargs:Int = hxluajit.Lua.gettop(L);
 
@@ -253,6 +254,7 @@ class Lua_helper {
 			hxluajit.Lua.pop(L, nargs);
 
 			final name:String = hxluajit.Lua.tostring(L, hxluajit.Lua.upvalueindex(1));
+			callbackName = name;
 
 			if (callbacks.exists(name)) {
 				var ret:Dynamic = Reflect.callMethod(null, callbacks.get(name), args);
@@ -263,6 +265,9 @@ class Lua_helper {
 				}
 			}
 		} catch (e:Dynamic) {
+			try
+				general.backend.DiagnosticLog.logError('lua.native_callback', e, 'callback=' + callbackName)
+			catch (_:Dynamic) {}
 			if (sendErrorsToLua) {
 				LuaL.error(L, 'CALLBACK ERROR! ${e.message != null ? e.message : e}');
 				return 0;

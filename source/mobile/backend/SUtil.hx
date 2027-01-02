@@ -124,6 +124,9 @@ class SUtil
 
 	public static function showPopUp(message:String, title:String):Void
 	{
+		try
+			general.backend.DiagnosticLog.logPopup(title, message)
+		catch (_:Dynamic) {}
 		#if android
 		// AndroidTools wraps even a null callback in a temporary HaxeObject.
 		// The Java dialog can outlive that wrapper and call an invalid native

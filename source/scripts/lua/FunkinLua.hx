@@ -2099,6 +2099,9 @@ class FunkinLua
 			if (resultStr != null && result != 0)
 			{
 				trace(resultStr);
+				try
+					general.backend.DiagnosticLog.logError('lua.load', resultStr, 'script=' + scriptName)
+				catch (_:Dynamic) {}
 				#if (windows || mobile || js || wasm)
 				SUtil.showPopUp(resultStr, 'Error on lua script!');
 				#else
@@ -2115,10 +2118,16 @@ class FunkinLua
 		catch (e:Dynamic)
 		{
 			trace(e);
+			try
+				general.backend.DiagnosticLog.logError('lua.load_catch', e, 'script=' + scriptName)
+			catch (_:Dynamic) {}
 			return;
 		}
 		call('onCreate', []);
 		trace('lua file loaded succesfully: $scriptName (${Std.int(Date.now().getTime() - times)}ms)');
+		try
+			general.backend.DiagnosticLog.log('lua.loaded', scriptName)
+		catch (_:Dynamic) {}
 		#end
 	}
 
@@ -2181,6 +2190,10 @@ class FunkinLua
 					if (status != Lua.LUA_OK)
 					{
 						var error:String = getErrorMessage(status);
+						try
+							general.backend.DiagnosticLog.logErrorThrottled('lua.call:' + scriptName + ':' + func + ':' + error,
+								'lua.error', error, 'script=' + scriptName + '\nfunction=' + func)
+						catch (_:Dynamic) {}
 						if (ClientPrefs.data.moreLuaErrors)
 							reportRuntimeErrorOnce('lua-runtime:$func:$error', error);
 						else
@@ -2211,6 +2224,10 @@ class FunkinLua
 		catch (e:Dynamic)
 		{
 			trace(e);
+			try
+				general.backend.DiagnosticLog.logErrorThrottled('lua.call_catch:' + scriptName + ':' + func + ':' + Std.string(e),
+					'lua.call', e, 'script=' + scriptName + '\nfunction=' + func)
+			catch (_:Dynamic) {}
 			if (ClientPrefs.data.moreLuaErrors)
 				reportRuntimeErrorOnce('callback:$func:${Std.string(e)}', Std.string(e));
 			result = LuaUtils.Function_Continue;
@@ -2293,6 +2310,10 @@ class FunkinLua
 		var callbackName:String = lastCalledFunction != null && lastCalledFunction.length > 0 ? lastCalledFunction : 'unknown callback';
 		var sourceName:String = scriptName != null && scriptName.length > 0 ? scriptName : 'unknown Lua script';
 		var errorText:String = 'ERROR ($callbackName) [$sourceName]: $message';
+		try
+			general.backend.DiagnosticLog.logErrorThrottled('lua.report:' + sourceName + ':' + callbackName + ':' + message,
+				'lua.report_error', message, 'script=' + sourceName + '\nfunction=' + callbackName)
+		catch (_:Dynamic) {}
 		if (PlayState.instance != null)
 			PlayState.instance.addTextToDebug(errorText, FlxColor.RED);
 		else
@@ -2301,6 +2322,9 @@ class FunkinLua
 
 	public static function luaTrace(text:String, ignoreCheck:Bool = false, deprecated:Bool = false, color:FlxColor = FlxColor.WHITE)
 	{
+		try
+			general.backend.DiagnosticLog.recent('lua', text)
+		catch (_:Dynamic) {}
 		if (ignoreCheck || getBool('luaDebugMode'))
 		{
 			if (deprecated && !getBool('luaDeprecatedWarnings'))

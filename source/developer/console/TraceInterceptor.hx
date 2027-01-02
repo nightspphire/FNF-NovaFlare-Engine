@@ -67,6 +67,7 @@ class TraceInterceptor {
 
 	static function customTrace(v:Dynamic, ?infos:haxe.PosInfos):Void {
 		var message = formatMessage(v, infos);
+		general.backend.DiagnosticLog.log('trace', message);
 		callOriginalTrace(v, infos);
 		publish("INFO", message, 0xD7E1EA);
 	}
@@ -91,6 +92,7 @@ class TraceInterceptor {
 		var message = formatMessage(body, infos);
 		if (Console.mode == Origin && message.indexOf("\x1b") != -1)
 			message = ~/\x1b\[[0-9;]*m/g.replace(message, "");
+		general.backend.DiagnosticLog.log('trace', message);
 		originalTrace(value, infos);
 		Console.logLevel(level, message, color);
 	}
@@ -121,6 +123,7 @@ class TraceInterceptor {
 		var name = severityName(level);
 		var color = severityColor(level);
 
+		general.backend.DiagnosticLog.log('iris', name + ': ' + message);
 		callOriginalLogLevel(level, x, infos);
 		publish(name, message, color);
 	}

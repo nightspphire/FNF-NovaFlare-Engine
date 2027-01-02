@@ -33,6 +33,8 @@ class CrashHandler
 			return;
 		installed = true;
 
+		general.backend.DiagnosticLog.init();
+
 		#if (cpp && (windows || android))
 		general.backend.NativeCrashHandler.init(
 			states.mainMenuState.MainMenuState.novaFlareEngineCommit);
@@ -104,6 +106,10 @@ class CrashHandler
 			}
 		}
 		var stackLabel:String = stackLabelArr.join('\r\n');
+
+		try
+			general.backend.DiagnosticLog.logError('uncaught', e.error, 'message=' + m + '\nstack=' + stackLabel)
+		catch (_:Dynamic) {}
 
 		#if sys
 		var haxeSnapshot:String = "";
@@ -344,6 +350,9 @@ class CrashHandler
 	#if (cpp || hl)
 	private static function onError(message:Dynamic):Void
 	{
+		try
+			general.backend.DiagnosticLog.logError('critical', message)
+		catch (_:Dynamic) {}
 		throw Std.string(message);
 	}
 	#end
